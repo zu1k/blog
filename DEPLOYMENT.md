@@ -1,6 +1,6 @@
 # 部署说明
 
-所有命令均从仓库根目录执行。网站由 `npm run build` 生成到 `dist/`，不需要 Astro 服务端适配器。
+所有命令均从仓库根目录执行。网站由 `pnpm run build` 生成到 `dist/`，不需要 Astro 服务端适配器。
 
 ## GitHub Pages
 
@@ -16,8 +16,8 @@
 在 Cloudflare 控制台的 **Workers & Pages** 中导入 Git 仓库，使用原生 Git 集成监听提交。推荐配置：
 
 - Production branch：仓库的默认分支
-- Build command：`npm run build`
-- Deploy command：`npx wrangler deploy`
+- Build command：`pnpm run build`
+- Deploy command：`pnpm exec wrangler deploy`
 - Node.js version：`22`
 
 `wrangler.jsonc` 已将 `dist/` 声明为 Worker 静态资源目录。Cloudflare 完成首次连接后，每次提交都会触发构建和部署，不需要额外的 GitHub Actions 或仓库密钥。
@@ -25,10 +25,10 @@
 需要从本机手动部署时可运行：
 
 ```bash
-npm run deploy:cloudflare
+pnpm run deploy:cloudflare
 ```
 
-命令行部署只用于本地操作，需要先执行 `npx wrangler login`；仓库自动部署不依赖这一步。
+命令行部署只用于本地操作，需要先执行 `pnpm exec wrangler login`；仓库自动部署不依赖这一步。
 
 ## Vercel
 
@@ -37,7 +37,7 @@ npm run deploy:cloudflare
 需要从本机手动部署时可运行：
 
 ```bash
-npm run deploy:vercel
+pnpm run deploy:vercel
 ```
 
 首次运行时 Vercel CLI 会引导登录并关联项目；本地生成的 `.vercel/` 已被忽略，不会进入仓库。

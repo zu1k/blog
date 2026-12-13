@@ -12,21 +12,21 @@
 
 ## 本地开发
 
-需要 Node.js 22 和 npm。
+需要 Node.js 22 和 pnpm。
 
 ```bash
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 检查并生成生产版本：
 
 ```bash
-npm run check
-npm run build
+pnpm run check
+pnpm run build
 ```
 
-构建结果位于 `dist/`，可以通过 `npm run preview` 在本地预览。
+构建结果位于 `dist/`，可以通过 `pnpm run preview` 在本地预览。
 
 ## 内容
 

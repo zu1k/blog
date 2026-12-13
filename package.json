@@ -3,9 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": "22.x",
-    "npm": ">=9.6.5"
+    "pnpm": ">=10"
   },
   "scripts": {
     "dev": "astro dev",
@@ -13,9 +14,9 @@
     "check": "astro check",
     "build": "astro check && astro build",
     "preview": "astro preview",
-    "deploy:cloudflare": "npm run build && wrangler deploy",
-    "deploy:vercel": "npx --yes vercel@56.4.1 deploy --prod",
-    "deploy:vercel:prebuilt": "npx --yes vercel@56.4.1 build --prod && npx --yes vercel@56.4.1 deploy --prebuilt --prod --archive=tgz"
+    "deploy:cloudflare": "pnpm run build && pnpm exec wrangler deploy",
+    "deploy:vercel": "pnpm dlx vercel@56.4.1 deploy --prod",
+    "deploy:vercel:prebuilt": "pnpm dlx vercel@56.4.1 build --prod && pnpm dlx vercel@56.4.1 deploy --prebuilt --prod --archive=tgz"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.2.1",
