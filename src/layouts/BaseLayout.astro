@@ -55,6 +55,23 @@ const structuredData = type === 'article'
       inLanguage: SITE.locale,
       author: { '@type': 'Person', name: SITE.author, url: SITE.url },
     };
+
+const speculationWhere = {
+  and: [
+    { href_matches: '/*' },
+    { not: { href_matches: '/rss.xml' } },
+    { not: { href_matches: '/atom.xml' } },
+    { not: { href_matches: '/feed.xml' } },
+    { not: { href_matches: '/sitemap*' } },
+    { not: { href_matches: '/identity/*' } },
+    { not: { href_matches: '/search-*.json' } },
+    { not: { selector_matches: '[download], [target="_blank"], [data-no-prerender], [data-astro-prefetch="false"]' } },
+  ],
+};
+const speculationRules = JSON.stringify({
+  prefetch: [{ where: speculationWhere, eagerness: 'moderate' }],
+  prerender: [{ where: speculationWhere, eagerness: 'conservative' }],
+});
 ---
 
 <!doctype html>
@@ -64,8 +81,7 @@ const structuredData = type === 'article'
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#292a2d" />
+    <meta name="theme-color" content="#ffffff" data-theme-color />
 
     <script is:inline>
       (() => {
@@ -78,6 +94,8 @@ const structuredData = type === 'article'
           theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
         document.documentElement.dataset.theme = theme;
+        const meta = document.querySelector('meta[name="theme-color"][data-theme-color]');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#292a2d' : '#ffffff');
       })();
     </script>
 
@@ -109,15 +127,8 @@ const structuredData = type === 'article'
     <link rel="alternate" type="application/rss+xml" title={`${SITE.title} RSS`} href={rssUrl} />
     <link rel="alternate" type="application/atom+xml" title={`${SITE.title} Atom`} href={atomUrl} />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
+    <script is:inline type="speculationrules" set:html={speculationRules}></script>
     <slot name="head" />
-
-    <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-J44P41XVM9"></script>
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-J44P41XVM9');
-    </script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -128,17 +139,162 @@ const structuredData = type === 'article'
     </main>
     <SiteFooter />
     <a class="back-to-top" href="#main-content" aria-label="返回顶部" title="返回顶部" data-back-to-top>↑</a>
+    <script>
+      const backToTopLink = document.querySelector<HTMLAnchorElement>('[data-back-to-top]');
+      backToTopLink?.addEventListener('click', (event) => {
+        event.preventDefault();
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+      });
+
+      const colorSchemeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+      colorSchemeMedia.addEventListener('change', (event) => {
+        let saved: string | null = null;
+        try {
+          saved = localStorage.getItem('zu1k-theme');
+        } catch {}
+        if (saved === 'light' || saved === 'dark') return;
+        const theme = event.matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+        const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-theme-color]');
+        if (meta) meta.content = theme === 'dark' ? '#292a2d' : '#ffffff';
+        window.dispatchEvent(new CustomEvent('zu1k:theme-change', { detail: { theme } }));
+      });
+
+      const loadAnalytics = () => {
+        if (navigator.doNotTrack === '1') return;
+        const win = window as Window & {
+          dataLayer?: IArguments[];
+          gtag?: (...args: unknown[]) => void;
+          __zu1kGtagLoaded?: boolean;
+        };
+        if (win.__zu1kGtagLoaded) return;
+        win.__zu1kGtagLoaded = true;
+        win.dataLayer = win.dataLayer || [];
+        win.gtag = function gtag() {
+          // eslint-disable-next-line prefer-rest-params
+          win.dataLayer?.push(arguments);
+        };
+        win.gtag('js', new Date());
+        win.gtag('config', 'G-J44P41XVM9');
+
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-J44P41XVM9';
+        document.head.append(script);
+      };
+
+      const scheduleAnalytics = () => {
+        const doc = document as Document & { prerendering?: boolean };
+        if (doc.prerendering) {
+          document.addEventListener('prerenderingchange', scheduleAnalytics, { once: true });
+          return;
+        }
+        const idle = (window as Window & {
+          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        }).requestIdleCallback;
+        if (typeof idle === 'function') {
+          idle(loadAnalytics, { timeout: 3000 });
+        } else {
+          window.setTimeout(loadAnalytics, 1800);
+        }
+      };
+
+      if (document.readyState === 'complete') scheduleAnalytics();
+      else window.addEventListener('load', scheduleAnalytics, { once: true });
+
+      const supportsSpeculation = typeof HTMLScriptElement !== 'undefined'
+        && typeof HTMLScriptElement.supports === 'function'
+        && HTMLScriptElement.supports('speculationrules');
+
+      if (!supportsSpeculation) {
+        const prefetched = new Set<string>();
+        const excludedPath = /^\/(?:rss\.xml|atom\.xml|feed\.xml|sitemap.*|identity\/.*|search-.*\.json)$/;
+        let hoverTimer = 0;
+
+        const isSlowConnection = () => {
+          const conn = (navigator as Navigator & {
+            connection?: { saveData?: boolean; effectiveType?: string };
+          }).connection;
+          return Boolean(conn?.saveData || (conn?.effectiveType && /2g/i.test(conn.effectiveType)));
+        };
+
+        const canPrefetchLink = (anchor: HTMLAnchorElement) => {
+          if (anchor.hasAttribute('download') || anchor.target === '_blank') return false;
+          if (anchor.dataset.astroPrefetch === 'false' || anchor.hasAttribute('data-no-prerender')) return false;
+          try {
+            const url = new URL(anchor.href, location.href);
+            if (url.origin !== location.origin) return false;
+            if (url.pathname === location.pathname && url.search === location.search) return false;
+            if (excludedPath.test(url.pathname)) return false;
+            return true;
+          } catch {
+            return false;
+          }
+        };
+
+        const prefetchUrl = (rawHref: string, ignoreSlow = false) => {
+          if (!navigator.onLine || (!ignoreSlow && isSlowConnection())) return;
+          const cleanHref = rawHref.replace(/#.*/, '');
+          if (prefetched.has(cleanHref)) return;
+          prefetched.add(cleanHref);
+          const link = document.createElement('link');
+          if (link.relList?.supports?.('prefetch')) {
+            link.rel = 'prefetch';
+            link.href = cleanHref;
+            document.head.append(link);
+          } else {
+            fetch(cleanHref, { credentials: 'same-origin' }).catch(() => undefined);
+          }
+        };
+
+        const findAnchor = (target: EventTarget | null) =>
+          target instanceof Element ? target.closest<HTMLAnchorElement>('a[href]') : null;
+
+        document.addEventListener('pointerover', (event) => {
+          const anchor = findAnchor(event.target);
+          if (!anchor || !canPrefetchLink(anchor)) return;
+          window.clearTimeout(hoverTimer);
+          hoverTimer = window.setTimeout(() => prefetchUrl(anchor.href), 80);
+        }, { passive: true });
+
+        document.addEventListener('pointerout', (event) => {
+          if (findAnchor(event.target)) {
+            window.clearTimeout(hoverTimer);
+            hoverTimer = 0;
+          }
+        }, { passive: true });
+
+        document.addEventListener('focusin', (event) => {
+          const anchor = findAnchor(event.target);
+          if (anchor && canPrefetchLink(anchor)) prefetchUrl(anchor.href);
+        }, { passive: true });
+
+        document.addEventListener('touchstart', (event) => {
+          const anchor = findAnchor(event.target);
+          if (anchor && canPrefetchLink(anchor)) prefetchUrl(anchor.href, true);
+        }, { passive: true });
+      }
+    </script>
     {import.meta.env.PROD && (
       <script>
         if ('serviceWorker' in navigator) {
-          window.addEventListener('load', () => {
+          const registerSw = () => {
+            const doc = document as Document & { prerendering?: boolean };
+            if (doc.prerendering) {
+              document.addEventListener('prerenderingchange', registerSw, { once: true });
+              return;
+            }
             navigator.serviceWorker.register('/sw.js', {
               scope: '/',
               updateViaCache: 'none',
             }).then((registration) => {
               window.setInterval(() => registration.update(), 60 * 60 * 1000);
             }).catch(() => undefined);
-          }, { once: true });
+          };
+
+          if (document.readyState === 'complete') registerSw();
+          else window.addEventListener('load', registerSw, { once: true });
         }
       </script>
     )}

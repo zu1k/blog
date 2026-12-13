@@ -94,6 +94,13 @@ const commentsEnabled = post.data.comment !== false;
     border-radius: 0.4rem;
     background: var(--page-raised);
     text-decoration: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .post-nav > span:empty {
+    border-color: transparent;
+    background: transparent;
+    pointer-events: none;
   }
 
   .post-nav a > span {
@@ -108,6 +115,7 @@ const commentsEnabled = post.data.comment !== false;
     font-size: 0.9rem;
     font-weight: 700;
     line-height: 1.35;
+    transition: color 0.16s ease;
   }
 
   .post-nav__newer {
@@ -121,6 +129,7 @@ const commentsEnabled = post.data.comment !== false;
   .post-nav a:hover {
     border-color: color-mix(in srgb, var(--accent) 48%, var(--border-strong));
     box-shadow: 0 0.7rem 2rem rgb(0 0 0 / 5%);
+    transform: translateY(-0.1rem);
   }
 
   @media (max-width: 68rem) {
@@ -131,7 +140,7 @@ const commentsEnabled = post.data.comment !== false;
     .post-nav {
       width: calc(100% - 2rem);
       grid-template-columns: 1fr;
-      gap: 0;
+      gap: 0.65rem;
     }
 
     .post-nav > span:empty {

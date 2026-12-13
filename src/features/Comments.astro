@@ -15,12 +15,12 @@ const { title } = Astro.props;
 </section>
 
 <script>
-  const hosts = document.querySelectorAll<HTMLElement>('[data-giscus-host]');
+  const hosts = [...document.querySelectorAll<HTMLElement>('[data-giscus-host]')];
 
   const currentGiscusTheme = () =>
     document.documentElement.dataset.theme === 'dark' ? 'dark_dimmed' : 'light';
 
-  hosts.forEach((host) => {
+  const mountGiscus = (host: HTMLElement) => {
     const mount = host.querySelector<HTMLElement>('.comments__mount');
     if (!mount || mount.dataset.loaded) return;
     mount.dataset.loaded = 'true';
@@ -49,7 +49,35 @@ const { title } = Astro.props;
     script.async = true;
     script.crossOrigin = 'anonymous';
     mount.append(script);
-  });
+  };
+
+  const initComments = () => {
+    const doc = document as Document & { prerendering?: boolean };
+    if (doc.prerendering) {
+      document.addEventListener('prerenderingchange', initComments, { once: true });
+      return;
+    }
+
+    if (typeof IntersectionObserver === 'undefined' || location.hash === '#comments-title') {
+      hosts.forEach(mountGiscus);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          mountGiscus(entry.target as HTMLElement);
+        });
+      },
+      { rootMargin: '400px 0px' },
+    );
+
+    hosts.forEach((host) => observer.observe(host));
+  };
+
+  if (hosts.length > 0) initComments();
 
   let lastTheme = currentGiscusTheme();
   new MutationObserver(() => {

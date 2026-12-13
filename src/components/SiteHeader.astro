@@ -22,7 +22,7 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
           {item.label}
         </a>
       ))}
-      <a class="menu-icon" href="/rss.xml" aria-label="RSS" title="RSS"><Icon name="rss" size={18} /></a>
+      <a class="menu-icon" href="/rss.xml" aria-label="RSS" title="RSS" data-astro-prefetch="false"><Icon name="rss" size={18} /></a>
       <a class="menu-icon" href="https://github.com/zu1k" rel="me noopener" aria-label="GitHub" title="GitHub"><Icon name="github" size={18} /></a>
       <span class="menu-delimiter" aria-hidden="true"></span>
       <form class="header-search" action="/search/" role="search" data-header-search>
@@ -59,7 +59,7 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
       <summary aria-label="打开导航" aria-expanded="false" aria-controls="mobile-navigation" data-mobile-menu-summary>
         <span></span><span></span><span></span>
       </summary>
-      <span class="mobile-menu__scrim" aria-hidden="true"></span>
+      <span class="mobile-menu__scrim" aria-hidden="true" data-mobile-menu-scrim></span>
       <div class="mobile-menu__panel" id="mobile-navigation">
         <header class="mobile-menu__heading" data-no-select>
           <span>NAVIGATION</span>
@@ -67,7 +67,7 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
         </header>
         <form action="/search/" role="search">
           <Icon name="search" size={17} />
-          <input name="q" type="search" aria-label="搜索文章标题或内容" placeholder="搜索文章标题或内容..." autocomplete="off" />
+          <input name="q" type="search" aria-label="搜索文章标题或内容" placeholder="搜索文章标题或内容..." autocomplete="off" data-mobile-search-input />
           <button type="submit" aria-label="提交搜索"><Icon name="arrow" size={15} /></button>
         </form>
         <nav aria-label="移动端主导航">
@@ -78,7 +78,7 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
               <span class="mobile-menu__arrow" aria-hidden="true">↗</span>
             </a>
           ))}
-          <a href="/rss.xml">
+          <a href="/rss.xml" data-astro-prefetch="false">
             <span class="mobile-menu__index" data-no-select>{String(NAV.length + 1).padStart(2, '0')}</span>
             <span>RSS</span>
             <span class="mobile-menu__arrow" aria-hidden="true">↗</span>
@@ -99,16 +99,25 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
 </header>
 
 <script>
-  type HeaderSearchItem = {
+  type RawSearchItem = {
     title: string;
     url: string;
     date: string;
     timestamp: string;
     summary: string;
-    content: string;
+    content?: string;
     tags: string[];
     categories: string[];
     categoryLabel: string;
+  };
+
+  type PreparedSearchItem = RawSearchItem & {
+    _title: string;
+    _taxonomy: string;
+    _summary: string;
+    _content: string;
+    _searchable: string;
+    _ts: number;
   };
 
   const search = document.querySelector<HTMLFormElement>('[data-header-search]');
@@ -118,17 +127,63 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
   const searchStatus = search?.querySelector<HTMLElement>('[data-header-search-status]');
   const searchResults = search?.querySelector<HTMLOListElement>('[data-header-search-results]');
   const searchAll = search?.querySelector<HTMLAnchorElement>('[data-header-search-all]');
-  let searchIndexPromise: Promise<HeaderSearchItem[]> | undefined;
+  let liteIndexPromise: Promise<PreparedSearchItem[]> | undefined;
+  let liteItemsCache: PreparedSearchItem[] | undefined;
+  let fullIndexPromise: Promise<PreparedSearchItem[]> | undefined;
+  let fullItemsCache: PreparedSearchItem[] | undefined;
+  let isComposing = false;
 
   const normalizeSearchText = (value: string) => value.normalize('NFKC').toLocaleLowerCase('zh-CN');
 
-  const loadSearchIndex = () => {
-    searchIndexPromise ??= fetch('/search-index.json')
+  const prepareItems = (items: RawSearchItem[]): PreparedSearchItem[] =>
+    items.map((item) => {
+      const _title = normalizeSearchText(item.title);
+      const _taxonomy = normalizeSearchText([...item.tags, ...item.categories, item.categoryLabel].join(' '));
+      const _summary = normalizeSearchText(item.summary);
+      const _content = item.content ? normalizeSearchText(item.content) : '';
+      return {
+        ...item,
+        _title,
+        _taxonomy,
+        _summary,
+        _content,
+        _searchable: `${_title} ${_taxonomy} ${_summary}${_content ? ` ${_content}` : ''}`,
+        _ts: Date.parse(item.timestamp) || 0,
+      };
+    });
+
+  const loadLiteIndex = () => {
+    liteIndexPromise ??= fetch('/search-lite.json')
+      .then((response) => {
+        if (!response.ok) throw new Error(`Search lite request failed: ${response.status}`);
+        return response.json() as Promise<RawSearchItem[]>;
+      })
+      .then((raw) => {
+        liteItemsCache = prepareItems(raw);
+        return liteItemsCache;
+      })
+      .catch((error) => {
+        liteIndexPromise = undefined;
+        throw error;
+      });
+    return liteIndexPromise;
+  };
+
+  const loadFullIndex = () => {
+    fullIndexPromise ??= fetch('/search-index.json')
       .then((response) => {
         if (!response.ok) throw new Error(`Search index request failed: ${response.status}`);
-        return response.json() as Promise<HeaderSearchItem[]>;
+        return response.json() as Promise<RawSearchItem[]>;
+      })
+      .then((raw) => {
+        fullItemsCache = prepareItems(raw);
+        return fullItemsCache;
+      })
+      .catch((error) => {
+        fullIndexPromise = undefined;
+        throw error;
       });
-    return searchIndexPromise;
+    return fullIndexPromise;
   };
 
   const setFullSearchUrl = (query: string) => {
@@ -138,9 +193,9 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
     searchAll.href = `${url.pathname}${url.search}`;
   };
 
-  const renderSearchResults = (items: HeaderSearchItem[]) => {
+  const renderSearchResults = (items: PreparedSearchItem[]) => {
     if (!searchResults) return;
-    searchResults.replaceChildren();
+    const fragment = document.createDocumentFragment();
     items.forEach((item, index) => {
       const row = document.createElement('li');
       const link = document.createElement('a');
@@ -162,27 +217,29 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
       body.append(title, meta);
       link.append(serial, body, arrow);
       row.append(link);
-      searchResults.append(row);
+      fragment.append(row);
     });
+    searchResults.replaceChildren(fragment);
   };
 
-  const rankSearchItem = (item: HeaderSearchItem, query: string, tokens: string[]) => {
-    const title = normalizeSearchText(item.title);
-    const taxonomy = normalizeSearchText([...item.tags, ...item.categories, item.categoryLabel].join(' '));
-    const summary = normalizeSearchText(item.summary);
-    const content = normalizeSearchText(item.content);
-    const searchable = `${title} ${taxonomy} ${summary} ${content}`;
-    if (!tokens.every((token) => searchable.includes(token))) return -1;
+  const rankSearchItem = (item: PreparedSearchItem, query: string, tokens: string[]) => {
+    if (!tokens.every((token) => item._searchable.includes(token))) return -1;
 
     let score = 0;
-    if (title === query) score += 120;
-    else if (title.startsWith(query)) score += 90;
-    else if (title.includes(query)) score += 70;
-    if (taxonomy.includes(query)) score += 45;
-    if (summary.includes(query)) score += 24;
-    if (content.includes(query)) score += 10;
+    if (item._title === query) score += 120;
+    else if (item._title.startsWith(query)) score += 90;
+    else if (item._title.includes(query)) score += 70;
+    if (item._taxonomy.includes(query)) score += 45;
+    if (item._summary.includes(query)) score += 24;
+    if (item._content && item._content.includes(query)) score += 10;
     return score;
   };
+
+  const matchItems = (items: PreparedSearchItem[], query: string, tokens: string[]) =>
+    items
+      .map((item) => ({ item, score: rankSearchItem(item, query, tokens) }))
+      .filter((match) => match.score >= 0)
+      .sort((a, b) => b.score - a.score || b.item._ts - a.item._ts);
 
   const renderSearchPreview = async () => {
     if (!searchInput || !searchStatus) return;
@@ -197,23 +254,69 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
       return;
     }
 
-    searchStatus.textContent = '正在匹配本地文章索引…';
+    const tokens = query.split(/\s+/).filter(Boolean);
+    if (fullItemsCache) {
+      const fullMatches = matchItems(fullItemsCache, query, tokens);
+      renderSearchResults(fullMatches.slice(0, 5).map((match) => match.item));
+      searchStatus.textContent = fullMatches.length > 0
+        ? `快速匹配到 ${fullMatches.length} 篇文章${fullMatches.length > 5 ? ' · 显示前 5 篇' : ''}`
+        : '暂未直接匹配 · 回车尝试完整搜索';
+      return;
+    }
+
+    if (!liteItemsCache) {
+      searchStatus.textContent = '正在匹配本地文章索引…';
+    }
+
+    let liteMatches: Array<{ item: PreparedSearchItem; score: number }> = [];
     try {
-      const items = await loadSearchIndex();
+      const liteItems = await loadLiteIndex();
       if (normalizeSearchText(searchInput.value.trim()) !== query) return;
-      const tokens = query.split(/\s+/).filter(Boolean);
-      const matches = items
-        .map((item) => ({ item, score: rankSearchItem(item, query, tokens) }))
-        .filter((match) => match.score >= 0)
-        .sort((a, b) => b.score - a.score || Date.parse(b.item.timestamp) - Date.parse(a.item.timestamp));
-      renderSearchResults(matches.slice(0, 5).map((match) => match.item));
-      searchStatus.textContent = matches.length > 0
-        ? `快速匹配到 ${matches.length} 篇文章${matches.length > 5 ? ' · 显示前 5 篇' : ''}`
+      liteMatches = matchItems(liteItems, query, tokens);
+      renderSearchResults(liteMatches.slice(0, 5).map((match) => match.item));
+
+      if (liteMatches.length >= 5) {
+        searchStatus.textContent = `快速匹配到 ${liteMatches.length} 篇文章${liteMatches.length > 5 ? ' · 显示前 5 篇' : ''}`;
+        return;
+      }
+
+      searchStatus.textContent = liteMatches.length > 0
+        ? `快速匹配到 ${liteMatches.length} 篇文章 · 正在补充正文索引…`
+        : '正在检索文章正文索引…';
+    } catch {
+      if (normalizeSearchText(searchInput.value.trim()) !== query) return;
+    }
+
+    try {
+      const fullItems = await loadFullIndex();
+      if (normalizeSearchText(searchInput.value.trim()) !== query) return;
+      const fullMatches = matchItems(fullItems, query, tokens);
+      renderSearchResults(fullMatches.slice(0, 5).map((match) => match.item));
+      searchStatus.textContent = fullMatches.length > 0
+        ? `快速匹配到 ${fullMatches.length} 篇文章${fullMatches.length > 5 ? ' · 显示前 5 篇' : ''}`
         : '暂未直接匹配 · 回车尝试完整搜索';
     } catch {
-      renderSearchResults([]);
-      searchStatus.textContent = '快速预览暂不可用 · 回车仍可搜索';
+      if (normalizeSearchText(searchInput.value.trim()) !== query) return;
+      if (liteMatches.length > 0) {
+        searchStatus.textContent = `快速匹配到 ${liteMatches.length} 篇文章`;
+      } else {
+        renderSearchResults([]);
+        searchStatus.textContent = '快速预览暂不可用 · 回车仍可搜索';
+      }
     }
+  };
+
+  const openSearch = () => {
+    if (!search || !searchToggle || !searchInput) return;
+    search.classList.add('is-open');
+    searchToggle.setAttribute('aria-expanded', 'true');
+    searchInput.tabIndex = 0;
+    searchInput.setAttribute('aria-expanded', 'true');
+    searchPreview?.removeAttribute('hidden');
+    searchInput.focus();
+    searchInput.select();
+    void loadLiteIndex().catch(() => undefined);
+    void renderSearchPreview();
   };
 
   const closeSearch = () => {
@@ -226,56 +329,55 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
     }
   };
 
+  const warmLiteIndex = () => {
+    void loadLiteIndex().catch(() => undefined);
+  };
+  searchToggle?.addEventListener('pointerenter', warmLiteIndex, { once: true });
+  searchToggle?.addEventListener('focus', warmLiteIndex, { once: true });
+
   searchToggle?.addEventListener('click', () => {
-    const open = !search?.classList.contains('is-open');
-    search?.classList.toggle('is-open', open);
-    searchToggle.setAttribute('aria-expanded', String(open));
-    if (searchInput) {
-      searchInput.tabIndex = open ? 0 : -1;
-      searchInput.setAttribute('aria-expanded', String(open));
-      if (open) {
-        searchPreview?.removeAttribute('hidden');
-        searchInput.focus();
-        void renderSearchPreview();
-      } else {
-        searchPreview?.setAttribute('hidden', '');
-      }
-    }
+    if (search?.classList.contains('is-open')) closeSearch();
+    else openSearch();
   });
 
-  searchInput?.addEventListener('input', () => void renderSearchPreview());
+  searchInput?.addEventListener('compositionstart', () => {
+    isComposing = true;
+  });
+  searchInput?.addEventListener('compositionend', () => {
+    isComposing = false;
+    void renderSearchPreview();
+  });
+  searchInput?.addEventListener('input', () => {
+    if (!isComposing) void renderSearchPreview();
+  });
   searchInput?.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' && !isComposing) {
       event.preventDefault();
       search?.requestSubmit();
     }
   });
 
   search?.addEventListener('keydown', (event) => {
+    if (!search.classList.contains('is-open')) return;
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     const links = [...(searchResults?.querySelectorAll<HTMLAnchorElement>('a') ?? [])];
     if (links.length === 0) return;
     event.preventDefault();
     const currentIndex = links.indexOf(document.activeElement as HTMLAnchorElement);
+    if (event.key === 'ArrowUp' && currentIndex === 0 && searchInput) {
+      searchInput.focus();
+      return;
+    }
     const nextIndex = event.key === 'ArrowDown'
       ? (currentIndex + 1 + links.length) % links.length
       : (currentIndex <= 0 ? links.length - 1 : currentIndex - 1);
     links[nextIndex]?.focus();
   });
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && search?.classList.contains('is-open')) {
-      closeSearch();
-      searchToggle?.focus();
-    }
-  });
-
-  document.addEventListener('click', (event) => {
-    if (search && event.target instanceof Node && !search.contains(event.target)) closeSearch();
-  });
-
   const mobileMenu = document.querySelector<HTMLDetailsElement>('[data-mobile-menu]');
   const mobileMenuSummary = mobileMenu?.querySelector<HTMLElement>('[data-mobile-menu-summary]');
+  const mobileMenuScrim = mobileMenu?.querySelector<HTMLElement>('[data-mobile-menu-scrim]');
+  const mobileSearchInput = mobileMenu?.querySelector<HTMLInputElement>('[data-mobile-search-input]');
 
   const closeMobileMenu = (restoreFocus = false) => {
     if (!mobileMenu?.open) return;
@@ -290,23 +392,82 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
     document.documentElement.toggleAttribute('data-mobile-menu-open', open);
   });
 
+  mobileMenuScrim?.addEventListener('click', () => closeMobileMenu());
+
   mobileMenu?.querySelectorAll<HTMLAnchorElement>('nav a').forEach((link) => {
     link.addEventListener('click', () => closeMobileMenu());
   });
 
   document.addEventListener('click', (event) => {
+    if (search && event.target instanceof Node && !search.contains(event.target)) closeSearch();
     if (mobileMenu?.open && event.target instanceof Node && !mobileMenu.contains(event.target)) {
       closeMobileMenu();
     }
   });
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && mobileMenu?.open) closeMobileMenu(true);
-  });
-
   const desktopMedia = window.matchMedia('(min-width: 60.001rem)');
   desktopMedia.addEventListener('change', (event) => {
     if (event.matches) closeMobileMenu();
+  });
+
+  const isEditableTarget = (target: EventTarget | null) => {
+    if (!(target instanceof HTMLElement)) return false;
+    if (target.isContentEditable) return true;
+    const tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  };
+
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented) return;
+    if (event.key === 'Escape') {
+      let handled = false;
+      if (search?.classList.contains('is-open')) {
+        closeSearch();
+        searchToggle?.focus();
+        handled = true;
+      }
+      if (mobileMenu?.open) {
+        closeMobileMenu(true);
+        handled = true;
+      }
+      if (handled) event.preventDefault();
+      return;
+    }
+
+    const isSlashShortcut = event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey;
+    const isCommandK = (event.metaKey || event.ctrlKey)
+      && !event.altKey
+      && !event.shiftKey
+      && event.key.toLowerCase() === 'k';
+    if (!isSlashShortcut && !isCommandK) return;
+    if (isSlashShortcut && isEditableTarget(event.target)) return;
+
+    if (isSlashShortcut) {
+      const localSearchInput = document.querySelector<HTMLInputElement>(
+        '[data-search-input], [data-project-search], [data-tag-search]',
+      );
+      if (localSearchInput) {
+        event.preventDefault();
+        localSearchInput.focus();
+        localSearchInput.select();
+        return;
+      }
+    }
+
+    event.preventDefault();
+    const pageSearchInput = document.querySelector<HTMLInputElement>('[data-search-input]');
+    if (pageSearchInput) {
+      pageSearchInput.focus();
+      pageSearchInput.select();
+      return;
+    }
+
+    if (desktopMedia.matches) {
+      openSearch();
+    } else if (mobileMenu) {
+      mobileMenu.open = true;
+      mobileSearchInput?.focus();
+    }
   });
 </script>
 
@@ -324,6 +485,10 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 2%);
     backdrop-filter: blur(14px) saturate(135%);
     transition: box-shadow 0.3s ease;
+  }
+
+  .site-header[data-scrolled] {
+    box-shadow: 0 0.55rem 1.8rem rgb(0 0 0 / 6%);
   }
 
   .header-wrapper {

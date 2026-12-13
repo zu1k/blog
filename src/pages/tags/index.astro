@@ -71,7 +71,15 @@ const tags = getTags(posts, 'count');
     if (tagEmpty) tagEmpty.hidden = count !== 0;
   };
 
-  tagInput?.addEventListener('input', filterTags);
+  let isComposing = false;
+  tagInput?.addEventListener('compositionstart', () => { isComposing = true; });
+  tagInput?.addEventListener('compositionend', () => {
+    isComposing = false;
+    filterTags();
+  });
+  tagInput?.addEventListener('input', () => {
+    if (!isComposing) filterTags();
+  });
   tagClear?.addEventListener('click', () => {
     if (!tagInput) return;
     tagInput.value = '';

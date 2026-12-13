@@ -30,7 +30,7 @@ const localVerificationCommands = [
       mark="Z"
     >
       <div slot="aside" class="about-portrait">
-        <img src="/images/logo.jpg" alt="zu1k" width="144" height="144" />
+        <img src="/images/logo.jpg" alt="zu1k" width="144" height="144" decoding="async" />
         <div><strong>zu1k</strong><span>Developer · Maker · Traveler</span></div>
       </div>
     </PageHero>
@@ -44,7 +44,7 @@ const localVerificationCommands = [
         <p>欢迎访问我的博客。这里主要分享一些经验、想法和作品：可能是一场持续两天的系统排查，也可能是一件刚好让生活变得更顺手的小工具。</p>
         <p>我从大学开始接触编程，先后使用 Java、Python、C、Golang、Rust 和 JavaScript。现在的新个人项目通常首选 Rust，但比语言本身更重要的，是把真实问题转化成可以使用、可以分享的东西。</p>
         <div class="about-paths">
-          <a href="/rss.xml"><Icon name="rss" size={17} /> 订阅博客</a>
+          <a href="/rss.xml" data-astro-prefetch="false"><Icon name="rss" size={17} /> 订阅博客</a>
           <a href="/projects/"><Icon name="arrow" size={17} /> 查看项目</a>
           <a href="https://read.zu1k.com" rel="noopener" target="_blank">最近在读 <span aria-hidden="true">↗</span></a>
         </div>
@@ -122,8 +122,8 @@ const localVerificationCommands = [
               <p>下面保留了完整的 PGP 签名原文。浏览器验签会确认内容没有被改动，但你仍应从可信渠道独立核对主密钥指纹。</p>
               <div class="signature-proof__actions">
                 <button type="button" data-verify-signature>在浏览器中验签</button>
-                <a href="/identity/zu1k-wallets.asc" download>下载签名文件</a>
-                <a href="/identity/zu1k-public-key.asc" download>下载公钥</a>
+                <a href="/identity/zu1k-wallets.asc" download data-astro-prefetch="false">下载签名文件</a>
+                <a href="/identity/zu1k-public-key.asc" download data-astro-prefetch="false">下载公钥</a>
               </div>
               <p class="verification-result" data-verification-result data-state="idle" aria-live="polite">
                 <span aria-hidden="true"></span>尚未在本次浏览器会话中验签
@@ -164,20 +164,19 @@ const localVerificationCommands = [
 </BaseLayout>
 
 <script>
+  import { copyTextToClipboard } from '../../lib/clipboard';
+
   document.querySelectorAll<HTMLButtonElement>('[data-copy-value], [data-copy-target]').forEach((button) => {
+    const original = button.textContent ?? '复制';
+    let timer = 0;
     button.addEventListener('click', async () => {
-      const original = button.textContent ?? '复制';
-      try {
-        const target = button.dataset.copyTarget
-          ? document.querySelector<HTMLElement>(button.dataset.copyTarget)
-          : null;
-        const value = button.dataset.copyValue ?? target?.textContent ?? '';
-        await navigator.clipboard.writeText(value);
-        button.textContent = '已复制';
-      } catch {
-        button.textContent = '复制失败';
-      }
-      setTimeout(() => { button.textContent = original; }, 1600);
+      const target = button.dataset.copyTarget
+        ? document.querySelector<HTMLElement>(button.dataset.copyTarget)
+        : null;
+      const value = button.dataset.copyValue ?? target?.textContent ?? '';
+      button.textContent = (await copyTextToClipboard(value)) ? '已复制' : '复制失败';
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => { button.textContent = original; }, 1600);
     });
   });
 
@@ -302,6 +301,7 @@ const localVerificationCommands = [
     border-radius: 0.25rem;
     color: var(--text);
     font-size: 0.66rem;
+    transition: border-color 0.18s ease, color 0.18s ease;
   }
 
   .about-paths a:hover { border-color: var(--accent); color: var(--accent); }
@@ -348,6 +348,7 @@ const localVerificationCommands = [
     border-right: 1px solid var(--border-strong);
     border-bottom: 1px solid var(--border-strong);
     color: var(--text);
+    transition: background-color 0.18s ease;
   }
 
   .contact-grid a:hover { background: var(--surface-soft); }
@@ -493,7 +494,7 @@ const localVerificationCommands = [
 
   @keyframes verification-pulse { to { opacity: 0.3; } }
 
-  .signed-record { margin-top: 1rem; border: 1px solid var(--border); background: var(--surface); }
+  .signed-record { margin-top: 1rem; border: 1px solid var(--border); background: var(--page-raised); }
   .signed-record > header { min-height: 2.2rem; padding: 0.45rem 0.7rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--border); }
   .signed-record > header span { color: var(--muted); font-family: var(--font-code); font-size: 0.48rem; letter-spacing: 0.07em; }
   .signed-record > header button,

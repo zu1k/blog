@@ -3,14 +3,40 @@
 <script>
   const indicator = document.querySelector<HTMLElement>('[data-scroll-progress]');
   const backToTop = document.querySelector<HTMLElement>('[data-back-to-top]');
+  const siteHeader = document.querySelector<HTMLElement>('.site-header');
   let scheduled = false;
+  let maxScroll = 0;
+  let backToTopThreshold = 520;
+  let lastProgress = -1;
+  let lastBackVisible: boolean | null = null;
+  let lastScrolled: boolean | null = null;
+
+  const measure = () => {
+    maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    backToTopThreshold = Math.min(520, window.innerHeight * 0.75);
+  };
 
   const update = () => {
     scheduled = false;
-    const maximum = document.documentElement.scrollHeight - innerHeight;
-    const progress = maximum > 0 ? Math.min(1, Math.max(0, scrollY / maximum)) : 0;
-    indicator?.style.setProperty('--scroll-progress', String(progress));
-    backToTop?.toggleAttribute('data-visible', scrollY > Math.min(520, innerHeight * 0.75));
+    const y = window.scrollY;
+    const progress = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
+    const rounded = Math.round(progress * 10000) / 10000;
+    if (rounded !== lastProgress) {
+      lastProgress = rounded;
+      indicator?.style.setProperty('--scroll-progress', String(rounded));
+    }
+
+    const backVisible = y > backToTopThreshold;
+    if (backVisible !== lastBackVisible) {
+      lastBackVisible = backVisible;
+      backToTop?.toggleAttribute('data-visible', backVisible);
+    }
+
+    const scrolled = y > 8;
+    if (scrolled !== lastScrolled) {
+      lastScrolled = scrolled;
+      siteHeader?.toggleAttribute('data-scrolled', scrolled);
+    }
   };
 
   const scheduleUpdate = () => {
@@ -19,9 +45,21 @@
     requestAnimationFrame(update);
   };
 
+  const handleMetricsChange = () => {
+    measure();
+    scheduleUpdate();
+  };
+
+  measure();
   update();
-  addEventListener('scroll', scheduleUpdate, { passive: true });
-  addEventListener('resize', scheduleUpdate, { passive: true });
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+  window.addEventListener('resize', handleMetricsChange, { passive: true });
+  window.addEventListener('load', handleMetricsChange, { once: true });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(handleMetricsChange);
+    observer.observe(document.documentElement);
+  }
 </script>
 
 <style>

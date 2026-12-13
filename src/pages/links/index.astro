@@ -19,7 +19,7 @@ const siteExchangeInfo = `NAME: ${siteIdentity.name}\nBIO: ${siteIdentity.descri
     >
       <div slot="aside" class="site-card">
         <span>本站信息</span>
-        <img src="/images/logo.jpg" alt="" width="48" height="48" />
+        <img src="/images/logo.jpg" alt="" width="48" height="48" decoding="async" />
         <div>
           <strong>{siteIdentity.name}</strong>
           <code>{siteIdentity.url}</code>
@@ -42,7 +42,7 @@ const siteExchangeInfo = `NAME: ${siteIdentity.name}\nBIO: ${siteIdentity.descri
         {friends.map((friend, index) => (
           <a href={friend.url} rel="friend noopener" target="_blank">
             <span class="friend-index" data-no-select>{String(index + 1).padStart(2, '0')}</span>
-            <img src={friend.avatar} alt="" width="96" height="96" loading="lazy" />
+            <img src={friend.avatar} alt="" width="96" height="96" loading="lazy" decoding="async" />
             <span class="friend-copy">
               <strong>{friend.name}</strong>
               <small>{friend.description}</small>
@@ -66,15 +66,16 @@ const siteExchangeInfo = `NAME: ${siteIdentity.name}\nBIO: ${siteIdentity.descri
 </BaseLayout>
 
 <script>
+  import { copyTextToClipboard } from '../../lib/clipboard';
+
   const copySiteButton = document.querySelector<HTMLButtonElement>('[data-copy-site-info]');
+  let copyTimer = 0;
   copySiteButton?.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(copySiteButton.dataset.copySiteInfo ?? '');
-      copySiteButton.textContent = '已复制';
-      setTimeout(() => { copySiteButton.textContent = '复制站点信息'; }, 1600);
-    } catch {
-      copySiteButton.textContent = '复制失败';
-    }
+    const value = copySiteButton.dataset.copySiteInfo ?? '';
+    const copied = await copyTextToClipboard(value);
+    copySiteButton.textContent = copied ? '已复制' : '复制失败';
+    window.clearTimeout(copyTimer);
+    copyTimer = window.setTimeout(() => { copySiteButton.textContent = '复制站点信息'; }, 1600);
   });
 </script>
 

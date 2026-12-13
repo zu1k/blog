@@ -15,6 +15,8 @@ const { mermaid = false } = Astro.props;
 </dialog>
 
 <script>
+  import { copyTextToClipboard } from '../lib/clipboard';
+
   const article = document.querySelector<HTMLElement>('.article-body');
 
   const languageNames: Record<string, string> = {
@@ -87,17 +89,19 @@ const { mermaid = false } = Astro.props;
     button.className = 'code-copy';
     button.textContent = '复制';
     button.setAttribute('aria-label', '复制代码');
+    let resetTimer = 0;
     button.addEventListener('click', async () => {
       const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
-      try {
-        await navigator.clipboard.writeText(code);
+      const copied = await copyTextToClipboard(code);
+      if (copied) {
         button.textContent = '已复制';
         button.dataset.state = 'success';
-      } catch {
+      } else {
         button.textContent = '复制失败';
         button.dataset.state = 'error';
       }
-      window.setTimeout(() => {
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
         button.textContent = '复制';
         delete button.dataset.state;
       }, 1600);
@@ -108,17 +112,27 @@ const { mermaid = false } = Astro.props;
   const viewer = document.querySelector<HTMLDialogElement>('[data-image-viewer]');
   const viewerImage = viewer?.querySelector<HTMLImageElement>('img');
   const viewerCaption = viewer?.querySelector<HTMLElement>('figcaption');
+  const articleImages = [...(article?.querySelectorAll<HTMLImageElement>('img') ?? [])]
+    .filter((image) => !image.closest('a'));
+  let activeImageIndex = -1;
 
-  article?.querySelectorAll<HTMLImageElement>('img').forEach((image) => {
+  const showImageAt = (index: number) => {
+    const image = articleImages[index];
+    if (!image || !viewerImage || !viewerCaption) return;
+    activeImageIndex = index;
+    viewerImage.src = image.currentSrc || image.src;
+    viewerImage.alt = image.alt;
+    viewerCaption.textContent = image.alt;
+    viewerCaption.hidden = !image.alt;
+  };
+
+  articleImages.forEach((image, index) => {
     image.tabIndex = 0;
     image.role = 'button';
     image.setAttribute('aria-label', `${image.alt || '图片'}，点击放大`);
     const open = () => {
-      if (!viewer || !viewerImage || !viewerCaption) return;
-      viewerImage.src = image.currentSrc || image.src;
-      viewerImage.alt = image.alt;
-      viewerCaption.textContent = image.alt;
-      viewerCaption.hidden = !image.alt;
+      if (!viewer) return;
+      showImageAt(index);
       viewer.showModal();
     };
     image.addEventListener('click', open);
@@ -134,6 +148,16 @@ const { mermaid = false } = Astro.props;
   viewer?.addEventListener('click', (event) => {
     if (event.target === viewer) viewer.close();
   });
+  viewer?.addEventListener('keydown', (event) => {
+    if (articleImages.length <= 1) return;
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      showImageAt((activeImageIndex + 1) % articleImages.length);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      showImageAt((activeImageIndex - 1 + articleImages.length) % articleImages.length);
+    }
+  });
 </script>
 
 {mermaid && (
@@ -143,20 +167,44 @@ const { mermaid = false } = Astro.props;
       .filter((pre) => pre.dataset.language?.toLocaleLowerCase() === 'mermaid' || Boolean(pre.querySelector(':scope > code.language-mermaid')));
 
     if (mermaidBlocks.length > 0) {
-      const [{ default: mermaidApi }, { default: Prism }] = await Promise.all([
-        import('mermaid'),
-        import('prismjs'),
-      ]);
-      await import('prismjs/components/prism-mermaid.js');
+      type MermaidModule = typeof import('mermaid')['default'];
+      let mermaidApiPromise: Promise<MermaidModule> | undefined;
+      let mermaidLoaded = false;
+      let prismPromise: Promise<typeof import('prismjs')> | undefined;
+
+      const loadPrism = () => {
+        prismPromise ??= import('prismjs')
+          .then(async (mod) => {
+            const Prism = 'default' in mod ? (mod as unknown as { default: typeof import('prismjs') }).default : mod;
+            await import('prismjs/components/prism-mermaid.js');
+            return Prism;
+          })
+          .catch((error) => {
+            prismPromise = undefined;
+            throw error;
+          });
+        return prismPromise;
+      };
+
+      const highlightSource = async (pre: HTMLPreElement, source: string) => {
+        if (pre.dataset.highlighted) return;
+        pre.dataset.highlighted = 'true';
+        const code = pre.querySelector('code');
+        if (!code) return;
+        try {
+          const Prism = await loadPrism();
+          if (Prism.languages.mermaid) {
+            const highlighted = document.createElement('template');
+            highlighted.innerHTML = Prism.highlight(source, Prism.languages.mermaid, 'mermaid');
+            code.replaceChildren(highlighted.content);
+          }
+        } catch {
+          delete pre.dataset.highlighted;
+        }
+      };
 
       const diagrams = mermaidBlocks.map((pre, index) => {
         const source = pre.querySelector('code')?.textContent?.trim() ?? pre.textContent?.trim() ?? '';
-        const code = pre.querySelector('code');
-        if (code && Prism.languages.mermaid) {
-          const highlighted = document.createElement('template');
-          highlighted.innerHTML = Prism.highlight(source, Prism.languages.mermaid, 'mermaid');
-          code.replaceChildren(highlighted.content);
-        }
         const frame = document.createElement('figure');
         const status = document.createElement('p');
         const canvas = document.createElement('div');
@@ -172,6 +220,7 @@ const { mermaid = false } = Astro.props;
         canvas.id = `mermaid-view-${index}`;
         canvas.role = 'img';
         canvas.setAttribute('aria-label', `文章中的 Mermaid 图表 ${index + 1}`);
+        canvas.setAttribute('aria-busy', 'true');
         pre.classList.add('mermaid-source');
         pre.id = `mermaid-source-${index}`;
         pre.hidden = true;
@@ -191,6 +240,7 @@ const { mermaid = false } = Astro.props;
           toggle.setAttribute('aria-label', showSource
             ? `返回第 ${index + 1} 张 Mermaid 图表`
             : `查看第 ${index + 1} 张 Mermaid 图表的源码`);
+          if (showSource) void highlightSource(pre, source);
         });
 
         pre.parentNode?.insertBefore(frame, pre);
@@ -246,14 +296,52 @@ const { mermaid = false } = Astro.props;
         };
       };
 
+      const loadMermaid = () => {
+        mermaidApiPromise ??= import('mermaid')
+          .then(({ default: api }) => {
+            mermaidLoaded = true;
+            return api;
+          })
+          .catch((error) => {
+            mermaidApiPromise = undefined;
+            throw error;
+          });
+        return mermaidApiPromise;
+      };
+
+      const markDiagramError = (diagram: (typeof diagrams)[number], index: number, error: unknown) => {
+        diagram.canvas.replaceChildren();
+        diagram.frame.dataset.state = 'error';
+        diagram.frame.dataset.view = 'source';
+        diagram.status.hidden = false;
+        diagram.status.textContent = '图表渲染失败，下面保留了原始 Mermaid 源码。';
+        diagram.canvas.hidden = true;
+        diagram.pre.hidden = false;
+        diagram.toggle.hidden = true;
+        diagram.canvas.removeAttribute('aria-busy');
+        void highlightSource(diagram.pre, diagram.source);
+        console.error(`Mermaid diagram ${index + 1} failed to render.`, error);
+      };
+
       let renderVersion = 0;
       let renderQueue = Promise.resolve();
 
       const renderDiagrams = async () => {
         const version = ++renderVersion;
+        if ('fonts' in document) await document.fonts.ready;
+        let mermaidApi: MermaidModule;
+        try {
+          mermaidApi = await loadMermaid();
+        } catch (error) {
+          if (version !== renderVersion) return;
+          diagrams.forEach((diagram, index) => markDiagramError(diagram, index, error));
+          return;
+        }
+        if (version !== renderVersion) return;
         mermaidApi.initialize(getMermaidConfig());
 
         for (const [index, diagram] of diagrams.entries()) {
+          const wasError = diagram.frame.dataset.state === 'error';
           diagram.frame.dataset.state = 'loading';
           diagram.status.hidden = true;
           diagram.status.textContent = '';
@@ -277,18 +365,18 @@ const { mermaid = false } = Astro.props;
             diagram.canvas.replaceChildren(template.content);
             bindFunctions?.(diagram.canvas);
             diagram.frame.dataset.state = 'ready';
+            if (wasError) {
+              diagram.frame.dataset.view = 'diagram';
+              diagram.toggle.textContent = '查看源码';
+              diagram.toggle.setAttribute('aria-pressed', 'false');
+            }
+            const showingSource = diagram.frame.dataset.view === 'source';
+            diagram.canvas.hidden = showingSource;
+            diagram.pre.hidden = !showingSource;
             diagram.toggle.hidden = false;
           } catch (error) {
             if (version !== renderVersion) return;
-            diagram.canvas.replaceChildren();
-            diagram.frame.dataset.state = 'error';
-            diagram.frame.dataset.view = 'source';
-            diagram.status.hidden = false;
-            diagram.status.textContent = '图表渲染失败，下面保留了原始 Mermaid 源码。';
-            diagram.canvas.hidden = true;
-            diagram.pre.hidden = false;
-            diagram.toggle.hidden = true;
-            console.error(`Mermaid diagram ${index + 1} failed to render.`, error);
+            markDiagramError(diagram, index, error);
           } finally {
             diagram.canvas.removeAttribute('aria-busy');
           }
@@ -299,15 +387,39 @@ const { mermaid = false } = Astro.props;
         renderQueue = renderQueue.then(renderDiagrams, renderDiagrams);
       };
 
-      if ('fonts' in document) await document.fonts.ready;
-      queueRender();
+      let triggered = false;
+      const startMermaid = () => {
+        if (triggered) return;
+        const doc = document as Document & { prerendering?: boolean };
+        if (doc.prerendering) {
+          document.addEventListener('prerenderingchange', startMermaid, { once: true });
+          return;
+        }
+        triggered = true;
+        queueRender();
+      };
+
+      if (typeof IntersectionObserver === 'undefined') {
+        startMermaid();
+      } else {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+              observer.disconnect();
+              startMermaid();
+            }
+          },
+          { rootMargin: '400px 0px' },
+        );
+        diagrams.forEach(({ frame }) => observer.observe(frame));
+      }
 
       let lastTheme = document.documentElement.dataset.theme;
       new MutationObserver(() => {
         const nextTheme = document.documentElement.dataset.theme;
         if (nextTheme === lastTheme) return;
         lastTheme = nextTheme;
-        queueRender();
+        if (mermaidLoaded || triggered) queueRender();
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     }
   </script>
@@ -352,11 +464,13 @@ const { mermaid = false } = Astro.props;
     right: 0.55rem;
     padding: 0.25rem 0.48rem;
     border: 1px solid var(--rule);
+    border-radius: 0.22rem;
     color: var(--ink-soft);
     background: color-mix(in srgb, var(--code-bg) 88%, transparent);
     font-family: var(--font-mono);
     font-size: 0.62rem;
     cursor: pointer;
+    transition: color 0.16s ease, border-color 0.16s ease;
   }
 
   :global(.code-copy:hover),
@@ -383,6 +497,7 @@ const { mermaid = false } = Astro.props;
     color: var(--ink);
     background: var(--paper-raised);
     box-shadow: 0 2rem 7rem rgb(0 0 0 / 42%);
+    overscroll-behavior: contain;
   }
 
   .image-viewer::backdrop {
@@ -484,6 +599,7 @@ const { mermaid = false } = Astro.props;
     font-weight: 400;
     cursor: pointer;
     backdrop-filter: blur(8px);
+    transition: color 0.16s ease, border-color 0.16s ease;
   }
 
   :global(.mermaid-toggle:hover),

@@ -48,7 +48,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     url: string;
     date: string;
     summary: string;
-    content: string;
+    content?: string;
     tags: string[];
     categories: string[];
     categoryLabel: string;
@@ -59,41 +59,79 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   const input = document.querySelector<HTMLInputElement>('[data-search-input]');
   const status = document.querySelector<HTMLElement>('[data-search-status]');
   const results = document.querySelector<HTMLOListElement>('[data-search-results]');
-  const response = await fetch('/search-index.json');
-  const items: SearchItem[] = await response.json();
-  const fuse = new Fuse(items, {
-    includeScore: true,
-    ignoreLocation: true,
-    minMatchCharLength: 2,
-    threshold: 0.34,
-    keys: [
-      { name: 'title', weight: 0.42 },
-      { name: 'tags', weight: 0.2 },
-      { name: 'categories', weight: 0.14 },
-      { name: 'summary', weight: 0.14 },
-      { name: 'content', weight: 0.1 },
-    ],
-  });
+
+  let items: SearchItem[] = [];
+  let fuse: Fuse<SearchItem> | null = null;
+  let fullReady = false;
+  let fullFailed = false;
+  let loadFailed = false;
+  let isComposing = false;
+  let debounceTimer = 0;
+
+  const createFuse = (data: SearchItem[], includeContent: boolean) =>
+    new Fuse(data, {
+      includeScore: true,
+      ignoreLocation: true,
+      minMatchCharLength: 2,
+      threshold: 0.34,
+      keys: [
+        { name: 'title', weight: 0.42 },
+        { name: 'tags', weight: 0.2 },
+        { name: 'categories', weight: 0.14 },
+        { name: 'summary', weight: 0.14 },
+        ...(includeContent ? [{ name: 'content', weight: 0.1 }] : []),
+      ],
+    });
 
   const addText = (element: HTMLElement, value: string) => {
     element.textContent = value;
     return element;
   };
 
+  const syncUrl = (query: string) => {
+    const url = new URL(location.href);
+    query ? url.searchParams.set('q', query) : url.searchParams.delete('q');
+    history.replaceState({}, '', url);
+  };
+
   const render = (query: string) => {
     if (!results || !status) return;
-    results.replaceChildren();
     const normalized = query.trim();
-    if (normalized.length < 2) {
-      status.textContent = `索引已就绪：${items.length} 篇公开文章。请输入至少 2 个字符。`;
+
+    if (!fuse) {
+      results.replaceChildren();
+      status.textContent = loadFailed
+        ? '索引加载失败，请刷新页面或前往文章归档浏览。'
+        : '正在准备索引…';
+      return;
+    }
+
+    if ([...normalized].length < 2) {
+      results.replaceChildren();
+      const indexSuffix = fullReady
+        ? ''
+        : fullFailed
+          ? '（仅标题与摘要索引）'
+          : '（正在加载全文索引…）';
+      status.textContent = `索引已就绪：${items.length} 篇公开文章${indexSuffix}。请输入至少 2 个字符。`;
       return;
     }
 
     const matches = fuse.search(normalized, { limit: 24 });
+    const matchSuffix = fullReady
+      ? ''
+      : fullFailed
+        ? '（仅标题与摘要）'
+        : '（全文索引加载中…）';
     status.textContent = matches.length > 0
-      ? `“${normalized}” · ${matches.length} 个相关结果`
-      : '没有找到相关文章，试试更短或更具体的关键词。';
+      ? `“${normalized}” · ${matches.length} 个相关结果${matchSuffix}`
+      : fullReady
+        ? '没有找到相关文章，试试更短或更具体的关键词。'
+        : fullFailed
+          ? '标题与摘要中未找到匹配，全文索引暂不可用。'
+          : '标题与摘要中暂未匹配，正在加载全文索引…';
 
+    const fragment = document.createDocumentFragment();
     matches.forEach(({ item }, index) => {
       const row = document.createElement('li');
       const link = document.createElement('a');
@@ -114,28 +152,86 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       arrow.className = 'result-arrow';
       link.append(serial, body, meta, arrow);
       row.append(link);
-      results.append(row);
+      fragment.append(row);
     });
+    results.replaceChildren(fragment);
+  };
+
+  const scheduleRender = (query: string, immediate = false) => {
+    window.clearTimeout(debounceTimer);
+    if (immediate || [...query.trim()].length < 2 || !fullReady) {
+      render(query);
+      return;
+    }
+    debounceTimer = window.setTimeout(() => render(query), 80);
   };
 
   const params = new URLSearchParams(location.search);
   const initial = params.get('q') ?? '';
   if (input) input.value = initial;
-  render(initial);
 
-  form?.addEventListener('submit', (event) => event.preventDefault());
-  input?.addEventListener('input', () => {
-    const query = input.value;
-    const url = new URL(location.href);
-    query ? url.searchParams.set('q', query) : url.searchParams.delete('q');
-    history.replaceState({}, '', url);
-    render(query);
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (input) scheduleRender(input.value, true);
   });
+
+  input?.addEventListener('compositionstart', () => {
+    isComposing = true;
+  });
+  input?.addEventListener('compositionend', () => {
+    isComposing = false;
+    const query = input.value;
+    syncUrl(query);
+    scheduleRender(query, true);
+  });
+  input?.addEventListener('input', () => {
+    if (isComposing) return;
+    const query = input.value;
+    syncUrl(query);
+    scheduleRender(query);
+  });
+
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && input) {
-      input.value = '';
-      input.focus();
-      render('');
+    if (event.defaultPrevented || event.key !== 'Escape' || !input) return;
+    if (document.querySelector('[data-mobile-menu][open], [data-header-search].is-open')) return;
+    if (!input.value && document.activeElement !== input) return;
+    input.value = '';
+    syncUrl('');
+    input.focus();
+    scheduleRender('', true);
+  });
+
+  const fetchJson = async (url: string) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+    return (await response.json()) as SearchItem[];
+  };
+
+  const liteTask = fetchJson('/search-lite.json')
+    .then((liteItems) => {
+      if (fullReady) return;
+      items = liteItems;
+      fuse = createFuse(liteItems, false);
+      render(input?.value ?? '');
+    })
+    .catch(() => undefined);
+
+  const fullTask = fetchJson('/search-index.json')
+    .then((fullItems) => {
+      items = fullItems;
+      fuse = createFuse(fullItems, true);
+      fullReady = true;
+      render(input?.value ?? '');
+    })
+    .catch(() => undefined);
+
+  void Promise.all([liteTask, fullTask]).then(() => {
+    if (!fuse) {
+      loadFailed = true;
+      render(input?.value ?? '');
+    } else if (!fullReady) {
+      fullFailed = true;
+      render(input?.value ?? '');
     }
   });
 </script>
@@ -154,6 +250,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     gap: 0.85rem;
     border-block: 1px solid var(--border-strong);
     color: var(--muted);
+    transition: border-color 0.18s ease, color 0.18s ease;
   }
 
   .search-box:focus-within {
@@ -221,6 +318,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     color: var(--muted);
     font-family: var(--font-code);
     font-size: 0.56rem;
+    font-variant-numeric: tabular-nums;
   }
 
   .search-results :global(.result-serial),

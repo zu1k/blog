@@ -203,7 +203,15 @@ const categoryCount = new Set(PROJECTS.map((project) => project.category)).size;
     renderProjects();
   }));
 
+  let isComposing = false;
+  searchInput?.addEventListener('compositionstart', () => { isComposing = true; });
+  searchInput?.addEventListener('compositionend', () => {
+    isComposing = false;
+    query = searchInput.value;
+    renderProjects();
+  });
   searchInput?.addEventListener('input', () => {
+    if (isComposing) return;
     query = searchInput.value;
     renderProjects();
   });
@@ -219,6 +227,7 @@ const categoryCount = new Set(PROJECTS.map((project) => project.category)).size;
   });
 
   document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented) return;
     const target = event.target;
     const isTyping = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
     if (event.key === '/' && !isTyping && !event.metaKey && !event.ctrlKey && !event.altKey) {

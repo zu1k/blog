@@ -52,36 +52,93 @@ const items = headings.filter((heading) => heading.depth === 2 || heading.depth 
 <script>
   const roots = [...document.querySelectorAll<HTMLElement>('[data-toc]')];
   const links = roots.flatMap((root) => [...root.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')]);
+  const railNav = document.querySelector<HTMLElement>('.article-toc__rail nav');
   const sectionIds = [...new Set(links.map((link) => decodeURIComponent(link.hash.slice(1))))];
   const sections = sectionIds
     .map((id) => document.getElementById(id))
     .filter((node): node is HTMLElement => Boolean(node));
   const counters = [...document.querySelectorAll<HTMLElement>('[data-toc-current]')];
 
+  const linksById = new Map<string, HTMLAnchorElement[]>();
+  const indexById = new Map<string, number>();
+  sectionIds.forEach((id, index) => indexById.set(id, index));
+  links.forEach((link) => {
+    const id = decodeURIComponent(link.hash.slice(1));
+    const bucket = linksById.get(id) ?? [];
+    bucket.push(link);
+    linksById.set(id, bucket);
+  });
+
+  let sectionTops: number[] = [];
+  let readingLine = 220;
+  let activeId = '';
+
+  const measureSections = () => {
+    const scrollOffset = window.scrollY;
+    sectionTops = sections.map((section) => section.getBoundingClientRect().top + scrollOffset);
+    readingLine = Math.min(window.innerHeight * 0.28, 220);
+  };
+
+  const keepRailLinkVisible = (link: HTMLAnchorElement) => {
+    if (!railNav || railNav.clientHeight === 0 || railNav.scrollHeight <= railNav.clientHeight) return;
+    const navRect = railNav.getBoundingClientRect();
+    const linkRect = link.getBoundingClientRect();
+    const linkTop = linkRect.top - navRect.top + railNav.scrollTop;
+    const linkBottom = linkTop + linkRect.height;
+    const viewTop = railNav.scrollTop;
+    const viewBottom = viewTop + railNav.clientHeight;
+    const padding = 24;
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    if (linkTop < viewTop + padding) {
+      railNav.scrollTo({ top: Math.max(0, linkTop - padding), behavior });
+    } else if (linkBottom > viewBottom - padding) {
+      railNav.scrollTo({ top: linkBottom - railNav.clientHeight + padding, behavior });
+    }
+  };
+
   const setActive = (id: string) => {
-    const activeIndex = Math.max(0, sectionIds.indexOf(id));
-    links.forEach((link) => {
-      const active = decodeURIComponent(link.hash.slice(1)) === id;
-      link.toggleAttribute('data-active', active);
-      if (active) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
+    if (id === activeId) return;
+    if (activeId) {
+      linksById.get(activeId)?.forEach((link) => {
+        link.removeAttribute('data-active');
+        link.removeAttribute('aria-current');
+      });
+    }
+    activeId = id;
+    const activeIndex = indexById.get(id) ?? 0;
+    const nextLinks = linksById.get(id) ?? [];
+    nextLinks.forEach((link) => {
+      link.setAttribute('data-active', '');
+      link.setAttribute('aria-current', 'location');
     });
+    const activeText = String(activeIndex + 1).padStart(2, '0');
     counters.forEach((counter) => {
-      counter.textContent = String(activeIndex + 1).padStart(2, '0');
+      counter.textContent = activeText;
     });
+    const railLink = nextLinks.find((link) => railNav?.contains(link));
+    if (railLink) keepRailLinkVisible(railLink);
   };
 
   let scheduled = false;
   const updateActiveSection = () => {
     scheduled = false;
     if (sections.length === 0) return;
-    const readingLine = Math.min(window.innerHeight * 0.28, 220);
-    let current = sections[0];
-    for (const section of sections) {
-      if (section.getBoundingClientRect().top <= readingLine) current = section;
-      else break;
+    if (sectionTops.length !== sections.length) measureSections();
+
+    const target = window.scrollY + readingLine;
+    let low = 0;
+    let high = sectionTops.length - 1;
+    let found = 0;
+    while (low <= high) {
+      const mid = (low + high) >> 1;
+      if (sectionTops[mid] <= target) {
+        found = mid;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
     }
-    setActive(current.id);
+    setActive(sections[found].id);
   };
 
   const scheduleUpdate = () => {
@@ -90,10 +147,30 @@ const items = headings.filter((heading) => heading.depth === 2 || heading.depth 
     requestAnimationFrame(updateActiveSection);
   };
 
+  const refreshOffsets = () => {
+    measureSections();
+    scheduleUpdate();
+  };
+
   if (sections.length > 0) {
+    measureSections();
     updateActiveSection();
-    addEventListener('scroll', scheduleUpdate, { passive: true });
-    addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', refreshOffsets, { passive: true });
+    window.addEventListener('load', refreshOffsets, { once: true });
+
+    const article = document.querySelector<HTMLElement>('.article');
+    const articleBody = document.querySelector<HTMLElement>('.article-body');
+    const inlineToc = document.querySelector<HTMLDetailsElement>('.article-toc__inline');
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(refreshOffsets);
+      observer.observe(article ?? document.documentElement);
+    }
+    articleBody?.addEventListener('load', refreshOffsets, true);
+    inlineToc?.addEventListener('toggle', refreshOffsets);
+    if ('fonts' in document) {
+      void document.fonts.ready.then(refreshOffsets);
+    }
   }
 
   links.forEach((link) => link.addEventListener('click', () => {
@@ -128,6 +205,7 @@ const items = headings.filter((heading) => heading.depth === 2 || heading.depth 
   .article-toc__rail output {
     letter-spacing: 0.03em;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 
   .article-toc__rail output b {
@@ -261,6 +339,7 @@ const items = headings.filter((heading) => heading.depth === 2 || heading.depth 
       font-size: 0.62rem;
       font-weight: 400;
       letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
     }
 
     .article-toc__inline nav {

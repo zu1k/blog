@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Icon from './Icon.astro';
 import { formatDate, getPostSlug, getPostUrl, getTaxonomyLabel, getTaxonomyUrl, toDate } from '../lib/content';
 
@@ -39,10 +41,14 @@ const categories = data.categories ?? [];
 const tags = data.tags ?? [];
 const featured = data.resources?.find((resource) => resource.name === 'featured-image');
 const featuredSrc = typeof featured?.src === 'string' ? featured.src : undefined;
-const imageModules = import.meta.glob('../content/posts/**/*.{png,jpg,jpeg,webp,gif}', { eager: true });
-const imageKey = featuredSrc ? `../content/posts/${getPostSlug(slug)}/${featuredSrc}` : undefined;
-const imageModule = imageKey ? imageModules[imageKey] as { default?: { src?: string; width?: number; height?: number } } | undefined : undefined;
-const image = imageModule?.default;
+const imageModules = import.meta.glob<{ default: ImageMetadata }>('../content/posts/**/*.{png,jpg,jpeg,webp,gif}');
+const imageKey = variant === 'summary' && featuredSrc ? `../content/posts/${getPostSlug(slug)}/${featuredSrc}` : undefined;
+const imageLoader = imageKey ? imageModules[imageKey] : undefined;
+const image = imageLoader ? (await imageLoader()).default : undefined;
+const responsiveWidths = image
+  ? [640, 960, 1440].filter((width) => width < image.width)
+  : [];
+if (image && responsiveWidths.length === 0) responsiveWidths.push(image.width);
 ---
 
 {variant === 'summary' ? (
@@ -71,9 +77,18 @@ const image = imageModule?.default;
         )}
       </footer>
     </div>
-    {image?.src && (
+    {image && (
       <a class="post-summary__image" href={href} tabindex="-1" aria-hidden="true" data-astro-prefetch="hover">
-        <img src={image.src} width={image.width} height={image.height} alt="" loading="lazy" />
+        <Image
+          src={image}
+          widths={responsiveWidths}
+          sizes="(max-width: 48rem) calc(100vw - 2rem), 480px"
+          format={image.format === 'gif' ? undefined : 'webp'}
+          quality={82}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
       </a>
     )}
   </article>

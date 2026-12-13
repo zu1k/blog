@@ -88,6 +88,7 @@ html {
   font-weight: 400;
   line-height: 1.7;
   scroll-behavior: smooth;
+  scroll-padding-top: 4.5rem;
   scrollbar-color: var(--scroll-thumb) transparent;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
@@ -161,6 +162,7 @@ img {
 a {
   color: var(--text);
   text-decoration: none;
+  transition: color 0.15s ease;
 }
 
 a:hover {
@@ -293,6 +295,7 @@ select {
 
 .prose p {
   margin: 0.9rem 0.2rem;
+  text-wrap: pretty;
 }
 
 .prose h2,
@@ -306,6 +309,7 @@ select {
   font-weight: 700;
   line-height: 1.35;
   scroll-margin-top: 4.2rem;
+  text-wrap: balance;
 }
 
 .prose h2 { font-size: 1.6rem; }
@@ -409,6 +413,8 @@ select {
   line-height: 1.5;
   tab-size: 2;
   box-shadow: 0 0.45rem 1.5rem rgb(0 0 0 / 5%);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
 }
 
 @keyframes page-enter {
@@ -442,6 +448,8 @@ select {
   border-spacing: 0;
   border-collapse: collapse;
   background: var(--table-bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
 }
 
 .prose thead {

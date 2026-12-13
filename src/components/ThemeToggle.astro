@@ -17,9 +17,15 @@ import Icon from './Icon.astro';
       button.setAttribute('title', nextLabel);
       button.setAttribute('aria-pressed', String(theme === 'dark'));
     });
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-theme-color]');
+    if (meta) meta.content = theme === 'dark' ? '#292a2d' : '#ffffff';
   }
 
   updateThemeControls(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+
+  window.addEventListener('zu1k:theme-change', () => {
+    updateThemeControls(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  });
 
   document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
     button.addEventListener('click', () => {

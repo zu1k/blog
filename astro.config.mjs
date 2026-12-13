@@ -9,10 +9,11 @@ export default defineConfig({
   output: 'static',
   build: {
     format: 'directory',
+    inlineStylesheets: 'auto',
   },
   integrations: [
     sitemap({
-      filter: (page) => !page.endsWith('/search-index.json/'),
+      filter: (page) => !page.endsWith('/search-index.json/') && !page.endsWith('/search-lite.json/'),
     }),
   ],
   markdown: {
@@ -31,8 +32,5 @@ export default defineConfig({
       wrap: true,
     },
   },
-  prefetch: {
-    prefetchAll: false,
-    defaultStrategy: 'hover',
-  },
+  prefetch: false,
 });
