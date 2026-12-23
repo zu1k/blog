@@ -19,6 +19,14 @@ const sharedFields = {
   mermaid: z.boolean().optional(),
   lightgallery: z.boolean().optional(),
   layout: z.string().optional(),
+  letter: z.object({
+    from: z.string().optional(),
+    to: z.string().optional(),
+    signature: z.string().optional(),
+    location: z.string().optional(),
+    postmark: z.string().optional(),
+    seal: z.string().optional(),
+  }).optional(),
   resources: z.array(z.record(z.string(), z.unknown())).optional(),
 };
 

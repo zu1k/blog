@@ -1,0 +1,2403 @@
+---
+export interface LetterMeta {
+  from?: string;
+  to?: string;
+  signature?: string;
+  location?: string;
+  postmark?: string;
+  seal?: string;
+}
+
+export interface Props {
+  id: string;
+  dateText?: string;
+  letter?: LetterMeta;
+  salutationPreview?: string;
+  openingPreview?: string;
+  hasSignature?: boolean;
+  hasClosing?: boolean;
+}
+
+const {
+  id,
+  dateText = '',
+  letter = {},
+  salutationPreview = '',
+  openingPreview = '',
+  hasSignature = false,
+  hasClosing = false,
+} = Astro.props;
+
+const from = letter.from?.trim() || 'Dots';
+const to = letter.to?.trim() || 'zu1k';
+const location = letter.location?.trim() || '';
+const postmark = letter.postmark?.trim() || dateText.replaceAll('-', '.');
+const sealSource = letter.seal?.trim() || from || 'D';
+const sealGlyph = Array.from(sealSource).slice(0, 2).join('');
+const uid = id.replace(/[^a-zA-Z0-9_-]/g, '-');
+const disclosureId = `letter-sheet-${uid}`;
+
+const routeParts = [`${from} → ${to}`, location].filter(Boolean);
+const routeLine = routeParts.join(' · ');
+const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), postmark]
+  .filter(Boolean)
+  .join(' · ');
+---
+
+<section
+  class="letter-experience"
+  data-letter-experience
+  data-state="sealed"
+  aria-label={`${from} 写给 ${to} 的信`}
+>
+  <div class="envelope-stage" data-envelope-stage>
+    <!-- Layered atmospheric chromatic light field refracted through the Liquid Glass shell -->
+    <div class="envelope-aura" aria-hidden="true">
+      <span class="envelope-aura__orb envelope-aura__orb--sky"></span>
+      <span class="envelope-aura__orb envelope-aura__orb--iris"></span>
+      <span class="envelope-aura__orb envelope-aura__orb--pearl"></span>
+    </div>
+
+    <div class="envelope-motion" data-envelope-motion>
+      <button
+        type="button"
+        class="envelope-trigger"
+        data-envelope-trigger
+        aria-expanded="false"
+        aria-controls={disclosureId}
+        aria-label={`拆开 ${from} 写给 ${to} 的信`}
+      >
+        <span class="envelope-lift" data-envelope-lift>
+          <span class="envelope-tilt" data-envelope-tilt>
+            <span class="envelope-press">
+              <span class="envelope-shadow" aria-hidden="true"></span>
+
+              <span class="envelope" aria-hidden="true">
+                <!-- Layer 1: Translucent Liquid Glass Back Shell (real backdrop-filter refraction) -->
+                <span class="env-back">
+                  <svg
+                    class="env-svg"
+                    viewBox="0 0 600 390"
+                    preserveAspectRatio="xMidYMid meet"
+                    shape-rendering="geometricPrecision"
+                    focusable="false"
+                  >
+                    <defs>
+                      <linearGradient id={`back-shell-${uid}`} x1="0.08" y1="0" x2="0.92" y2="1">
+                        <stop offset="0%" style="stop-color: var(--glass-back-top)" />
+                        <stop offset="50%" style="stop-color: var(--glass-back-mid)" />
+                        <stop offset="100%" style="stop-color: var(--glass-back-bot)" />
+                      </linearGradient>
+                      <radialGradient id={`back-depth-${uid}`} cx="50%" cy="16%" r="76%">
+                        <stop offset="0%" style="stop-color: var(--glass-interior-glow)" />
+                        <stop offset="56%" style="stop-color: var(--glass-interior-mid)" />
+                        <stop offset="100%" style="stop-color: var(--glass-interior-shade)" />
+                      </radialGradient>
+                    </defs>
+
+                    <rect
+                      x="0"
+                      y="0"
+                      width="600"
+                      height="390"
+                      rx="26"
+                      ry="26"
+                      class="svg-forced-canvas"
+                      fill={`url(#back-shell-${uid})`}
+                    />
+                    <rect
+                      x="0"
+                      y="0"
+                      width="600"
+                      height="390"
+                      rx="26"
+                      ry="26"
+                      class="svg-forced-hide"
+                      fill={`url(#back-depth-${uid})`}
+                    />
+                    <!-- Whisper-fine optical concentric etch visible when the glass lid unfolds -->
+                    <circle cx="300" cy="84" r="142" fill="none" class="svg-glass-etch" stroke-width="0.9" />
+                    <circle cx="300" cy="84" r="188" fill="none" class="svg-glass-etch-soft" stroke-width="0.75" />
+                    <rect
+                      x="0.75"
+                      y="0.75"
+                      width="598.5"
+                      height="388.5"
+                      rx="25.25"
+                      ry="25.25"
+                      fill="none"
+                      class="svg-glass-rim-outer"
+                      stroke-width="1.2"
+                    />
+                  </svg>
+                </span>
+
+                <!-- Layer 2: Crisp Stationery Card Nested Inside (text stays hidden while sealed -> zero muddy bleed) -->
+                <span class="env-sheet">
+                  <span class="env-sheet__inner">
+                    <span class="env-sheet__header">
+                      <span class="env-sheet__kicker">
+                        <span class="env-sheet__dot"></span>
+                        PERSONAL LETTER
+                      </span>
+                      {postmark && <span>{postmark}</span>}
+                    </span>
+                    <span class="env-sheet__salutation">{salutationPreview || `亲爱的 ${to}：`}</span>
+                    {openingPreview && <span class="env-sheet__excerpt">{openingPreview}</span>}
+                    <span class="env-sheet__lines">
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                    </span>
+                  </span>
+                </span>
+
+                <!-- Layer 3: Translucent Liquid Glass Front Pocket (curved refractive glass facets) -->
+                <span class="env-pocket">
+                  <svg
+                    class="env-svg env-pocket-svg"
+                    viewBox="0 0 600 390"
+                    preserveAspectRatio="xMidYMid meet"
+                    shape-rendering="geometricPrecision"
+                    focusable="false"
+                  >
+                    <defs>
+                      <clipPath id={`pocket-clip-${uid}`}>
+                        <path d="M 0 26 L 264 184 Q 300 162 336 184 L 600 26 L 600 364 Q 600 390 574 390 L 26 390 Q 0 390 0 364 Z" />
+                      </clipPath>
+                      <linearGradient id={`pocket-base-${uid}`} x1="0.1" y1="0" x2="0.9" y2="1">
+                        <stop offset="0%" style="stop-color: var(--glass-pocket-hi)" />
+                        <stop offset="54%" style="stop-color: var(--glass-pocket-mid)" />
+                        <stop offset="100%" style="stop-color: var(--glass-pocket-lo)" />
+                      </linearGradient>
+                      <linearGradient id={`pocket-wing-l-${uid}`} x1="0" y1="0" x2="1" y2="0.65">
+                        <stop offset="0%" style="stop-color: var(--glass-wing-l-hi)" />
+                        <stop offset="100%" style="stop-color: var(--glass-wing-l-lo)" />
+                      </linearGradient>
+                      <linearGradient id={`pocket-wing-r-${uid}`} x1="1" y1="0" x2="0" y2="0.65">
+                        <stop offset="0%" style="stop-color: var(--glass-wing-r-hi)" />
+                        <stop offset="100%" style="stop-color: var(--glass-wing-r-lo)" />
+                      </linearGradient>
+                      <linearGradient id={`pocket-tongue-${uid}`} x1="0.18" y1="0" x2="0.82" y2="1">
+                        <stop offset="0%" style="stop-color: var(--glass-tongue-hi)" />
+                        <stop offset="52%" style="stop-color: var(--glass-tongue-mid)" />
+                        <stop offset="100%" style="stop-color: var(--glass-tongue-lo)" />
+                      </linearGradient>
+                      <linearGradient id={`pocket-caustic-${uid}`} x1="0.06" y1="1" x2="0.94" y2="0.15">
+                        <stop offset="0%" style="stop-color: var(--glass-caustic-cool)" />
+                        <stop offset="48%" style="stop-color: rgb(255 255 255 / 0%)" />
+                        <stop offset="100%" style="stop-color: var(--glass-caustic-warm)" />
+                      </linearGradient>
+                      <filter id={`flap-cast-blur-${uid}`} x="-10%" y="-12%" width="120%" height="136%">
+                        <feGaussianBlur stdDeviation="8" />
+                      </filter>
+                    </defs>
+
+                    <g clip-path={`url(#pocket-clip-${uid})`}>
+                      <!-- Translucent glass base inside V-cut pocket -->
+                      <rect x="0" y="0" width="600" height="390" class="svg-forced-canvas" fill={`url(#pocket-base-${uid})`} />
+                      <!-- Left & right angled optical glass facets -->
+                      <path d="M 0 26 L 296 202 L 0 390 Z" class="svg-forced-hide" fill={`url(#pocket-wing-l-${uid})`} />
+                      <path d="M 600 26 L 304 202 L 600 390 Z" class="svg-forced-hide" fill={`url(#pocket-wing-r-${uid})`} />
+
+                      <!-- Soft internal refraction shadow under lower curved glass plane -->
+                      <path
+                        d="M -6 390 L 264 184 Q 300 162 336 184 L 606 390 Z"
+                        class="svg-fold-cast svg-forced-hide"
+                      />
+
+                      <!-- Lower curved Liquid Glass plane -->
+                      <path
+                        d="M 0 390 L 264 187 Q 300 166 336 187 L 600 390 Z"
+                        class="svg-forced-canvas"
+                        fill={`url(#pocket-tongue-${uid})`}
+                      />
+
+                      <!-- Subtle chromatic optical caustic tint concentrated in the glass thickness -->
+                      <rect x="0" y="0" width="600" height="390" class="svg-forced-hide" fill={`url(#pocket-caustic-${uid})`} />
+
+                      <!-- Crisp Liquid Glass specular fold highlights & micro-bevel seams -->
+                      <path
+                        d="M 2 390 L 265 189 Q 300 168.5 335 189 L 598 390"
+                        fill="none"
+                        class="svg-glass-specular svg-forced-hide"
+                        stroke-width="1.45"
+                      />
+                      <path
+                        d="M 0 390 L 264 187 Q 300 166 336 187 L 600 390"
+                        fill="none"
+                        class="svg-glass-seam"
+                        stroke-width="0.95"
+                      />
+                      <path d="M 0 26 L 264 185" fill="none" class="svg-glass-seam" stroke-width="0.85" />
+                      <path d="M 600 26 L 336 185" fill="none" class="svg-glass-seam" stroke-width="0.85" />
+                      <path d="M 1 27.5 L 263 186.5" fill="none" class="svg-glass-specular-soft svg-forced-hide" stroke-width="1.15" />
+                      <path d="M 599 27.5 L 337 186.5" fill="none" class="svg-glass-specular-soft svg-forced-hide" stroke-width="1.15" />
+
+                      <!-- Soft ambient shadow cast by the closed glass lid (fades cleanly on open) -->
+                      <path
+                        d="M 0 30 L 266 204 Q 300 228 334 204 L 600 30 L 600 42 L 334 218 Q 300 242 266 218 L 0 42 Z"
+                        class="svg-flap-rest-shadow svg-forced-hide"
+                        filter={`url(#flap-cast-blur-${uid})`}
+                      />
+                    </g>
+
+                    <!-- Precision chamfered double glass rim around lower pocket perimeter -->
+                    <path
+                      d="M 1.6 26 L 1.6 364 Q 1.6 388.4 26 388.4 L 574 388.4 Q 598.4 388.4 598.4 364 L 598.4 26"
+                      fill="none"
+                      class="svg-glass-rim-bottom svg-forced-hide"
+                      stroke-width="1.4"
+                    />
+                    <path
+                      d="M 0.65 26 L 0.65 364 Q 0.65 389.35 26 389.35 L 574 389.35 Q 599.35 389.35 599.35 364 L 599.35 26"
+                      fill="none"
+                      class="svg-glass-rim-outer"
+                      stroke-width="1.05"
+                    />
+                  </svg>
+
+                  <!-- Clean modern addressing set on the lower Liquid Glass plane -->
+                  <span class="env-address">
+                    <span class="env-address__to">致 {to}</span>
+                    <span class="env-address__meta">{envelopeMetaLine}</span>
+                  </span>
+                </span>
+
+                <!-- Layer 4: 3D Hinged Liquid Glass Top Flap -->
+                <span class="env-flap" data-envelope-flap>
+                  <span class="env-flap__face env-flap__face--front">
+                    <svg
+                      class="env-svg"
+                      viewBox="0 0 600 224"
+                      preserveAspectRatio="xMidYMid meet"
+                      shape-rendering="geometricPrecision"
+                      focusable="false"
+                    >
+                      <defs>
+                        <linearGradient id={`flap-glass-${uid}`} x1="0.1" y1="0" x2="0.9" y2="1">
+                          <stop offset="0%" style="stop-color: var(--glass-flap-hi)" />
+                          <stop offset="48%" style="stop-color: var(--glass-flap-mid)" />
+                          <stop offset="100%" style="stop-color: var(--glass-flap-lo)" />
+                        </linearGradient>
+                        <linearGradient id={`flap-band-${uid}`} x1="0" y1="0" x2="0.78" y2="1">
+                          <stop offset="0%" style="stop-color: var(--glass-band-hi)" />
+                          <stop offset="46%" style="stop-color: rgb(255 255 255 / 0%)" />
+                          <stop offset="100%" style="stop-color: var(--glass-band-lo)" />
+                        </linearGradient>
+                        <linearGradient id={`flap-edge-inner-${uid}`} x1="0" y1="0" x2="1" y2="0.85">
+                          <stop offset="0%" style="stop-color: var(--glass-rim-hi)" />
+                          <stop offset="50%" style="stop-color: var(--glass-rim-accent)" />
+                          <stop offset="100%" style="stop-color: var(--glass-rim-lo)" />
+                        </linearGradient>
+                      </defs>
+
+                      <!-- Translucent sculpted Liquid Glass lid -->
+                      <path
+                        d="M 26 0.75 L 574 0.75 Q 599.25 0.75 599.25 26 L 599.25 27.5 L 334 200 Q 300 222.5 266 200 L 0.75 27.5 L 0.75 26 Q 0.75 0.75 26 0.75 Z"
+                        class="svg-forced-canvas"
+                        fill={`url(#flap-glass-${uid})`}
+                      />
+                      <!-- Soft static studio sky gradient across the upper glass plane -->
+                      <path
+                        d="M 26 1 L 574 1 Q 599 1 599 26 L 599 27.5 L 334 200 Q 300 222 266 200 L 1 27.5 L 1 26 Q 1 1 26 1 Z"
+                        class="svg-forced-hide"
+                        fill={`url(#flap-band-${uid})`}
+                      />
+                      <!-- Crisp inner luminous bevel around the entire lid -->
+                      <path
+                        d="M 26 2.1 L 574 2.1 Q 597.9 2.1 597.9 26 L 597.9 27.2 L 333.2 198.8 Q 300 220.6 266.8 198.8 L 2.1 27.2 L 2.1 26 Q 2.1 2.1 26 2.1 Z"
+                        fill="none"
+                        class="svg-forced-hide"
+                        stroke={`url(#flap-edge-inner-${uid})`}
+                        stroke-width="1.35"
+                      />
+                      <!-- Uniform 360-degree crystalline outer hairline (ensures top-left corner stays razor-crisp on white) -->
+                      <path
+                        d="M 26 0.75 L 574 0.75 Q 599.25 0.75 599.25 26 L 599.25 27.5 L 334 200 Q 300 222.5 266 200 L 0.75 27.5 L 0.75 26 Q 0.75 0.75 26 0.75 Z"
+                        fill="none"
+                        class="svg-glass-rim-outer"
+                        stroke-width="1.05"
+                      />
+                    </svg>
+                  </span>
+
+                  <!-- Open inner face: tapers cleanly from the flat top hinge (zero corner pinch or side ears!) -->
+                  <span class="env-flap__face env-flap__face--back">
+                    <svg
+                      class="env-svg"
+                      viewBox="0 0 600 224"
+                      preserveAspectRatio="xMidYMid meet"
+                      shape-rendering="geometricPrecision"
+                      focusable="false"
+                    >
+                      <defs>
+                        <linearGradient id={`flap-inner-${uid}`} x1="0.2" y1="0" x2="0.8" y2="1">
+                          <stop offset="0%" style="stop-color: var(--glass-flap-back-hi)" />
+                          <stop offset="100%" style="stop-color: var(--glass-flap-back-lo)" />
+                        </linearGradient>
+                        <linearGradient id={`flap-hinge-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" style="stop-color: var(--glass-hinge-shade)" />
+                          <stop offset="100%" style="stop-color: rgb(0 0 0 / 0%)" />
+                        </linearGradient>
+                      </defs>
+
+                      <path
+                        d="M 22 0.85 L 578 0.85 Q 591 0.85 583.5 9.5 L 334 198 Q 300 221 266 198 L 16.5 9.5 Q 9 0.85 22 0.85 Z"
+                        class="svg-forced-canvas svg-glass-rim-outer"
+                        fill={`url(#flap-inner-${uid})`}
+                        stroke-width="1.15"
+                      />
+                      <!-- Subtle inner recessed refractive bevel -->
+                      <path
+                        d="M 32 9 L 568 9 L 329 190 Q 300 209.5 271 190 Z"
+                        fill="none"
+                        class="svg-glass-etch svg-forced-hide"
+                        stroke-width="0.9"
+                      />
+                      <rect x="24" y="0.85" width="552" height="9" class="svg-forced-hide" fill={`url(#flap-hinge-${uid})`} />
+                    </svg>
+                  </span>
+                </span>
+
+                <!-- Layer 5: Sculpted Liquid Glass Crystal Droplet Medallion (sits cleanly beneath sheen -> zero moving-layer re-blur shimmer) -->
+                <span class="env-seal" data-envelope-seal>
+                  <span class="env-seal__pulse" aria-hidden="true"></span>
+                  <span class="env-seal__lens">
+                    <svg class="env-seal__svg" viewBox="0 0 100 100" focusable="false">
+                      <defs>
+                        <radialGradient id={`lens-body-${uid}`} cx="32%" cy="26%" r="74%">
+                          <stop offset="0%" style="stop-color: var(--seal-lens-hi)" />
+                          <stop offset="52%" style="stop-color: var(--seal-lens-mid)" />
+                          <stop offset="100%" style="stop-color: var(--seal-lens-lo)" />
+                        </radialGradient>
+                        <radialGradient id={`lens-caustic-${uid}`} cx="72%" cy="76%" r="54%">
+                          <stop offset="0%" style="stop-color: var(--seal-caustic)" />
+                          <stop offset="72%" style="stop-color: rgb(255 255 255 / 0%)" />
+                        </radialGradient>
+                        <linearGradient id={`lens-rim-${uid}`} x1="0.14" y1="0.08" x2="0.86" y2="0.92">
+                          <stop offset="0%" style="stop-color: var(--seal-rim-hi)" />
+                          <stop offset="48%" style="stop-color: var(--seal-rim-mid)" />
+                          <stop offset="100%" style="stop-color: var(--seal-rim-lo)" />
+                        </linearGradient>
+                        <linearGradient id={`lens-crescent-${uid}`} x1="0.2" y1="0" x2="0.6" y2="1">
+                          <stop offset="0%" style="stop-color: var(--seal-spec-top)" />
+                          <stop offset="100%" style="stop-color: rgb(255 255 255 / 0%)" />
+                        </linearGradient>
+                      </defs>
+
+                      <!-- Sculpted convex crystal droplet -->
+                      <circle cx="50" cy="50" r="46" class="svg-forced-canvas" fill={`url(#lens-body-${uid})`} />
+                      <!-- Opposite-rim refractive caustic glow -->
+                      <circle cx="50" cy="50" r="46" class="svg-forced-hide" fill={`url(#lens-caustic-${uid})`} />
+                      <!-- Curved upper dome specular highlight -->
+                      <ellipse cx="44" cy="24" rx="27" ry="13" class="svg-forced-hide" fill={`url(#lens-crescent-${uid})`} />
+                      <!-- Precision chamfered outer rim -->
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="45.25"
+                        fill="none"
+                        class="svg-seal-rim"
+                        stroke={`url(#lens-rim-${uid})`}
+                        stroke-width="1.5"
+                      />
+                      <!-- Fine inner optical reticle + 4 cardinal micro-dots (nod to Dots) -->
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="34"
+                        fill="none"
+                        class="svg-seal-ring"
+                        stroke-width="0.85"
+                      />
+                      <circle cx="50" cy="16" r="1.5" class="svg-seal-dot" />
+                      <circle cx="84" cy="50" r="1.5" class="svg-seal-dot" />
+                      <circle cx="50" cy="84" r="1.5" class="svg-seal-dot" />
+                      <circle cx="16" cy="50" r="1.5" class="svg-seal-dot" />
+
+                      <!-- Suspended optical monogram -->
+                      <text
+                        x="50"
+                        y="60"
+                        text-anchor="middle"
+                        class="svg-seal-glyph"
+                        font-size="31"
+                      >{sealGlyph}</text>
+                    </svg>
+                    <span class="env-seal__glint" aria-hidden="true"></span>
+                  </span>
+                </span>
+
+                <!-- Layer 6: GPU-Composited Zero-Flicker Liquid Specular Reflection & Dual Fresnel Rim Refraction -->
+                <span class="env-optical-sheen">
+                  <span class="env-optical-sheen__glow"></span>
+                </span>
+                <span class="env-rim-specular">
+                  <span class="env-rim-specular__light"></span>
+                  <span class="env-rim-specular__counter"></span>
+                </span>
+              </span>
+            </span>
+          </span>
+        </span>
+
+        <span class="envelope-hint" aria-hidden="true">
+          <span class="envelope-hint__dot"></span>
+          <span>点击信封，开启来信</span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Phase 2: Full Unfolded Liquid Glass Reading Sheet (hidden="until-found" for Cmd+F searchability) -->
+  <div
+    id={disclosureId}
+    class="letter-disclosure"
+    data-letter-disclosure
+    hidden="until-found"
+  >
+    <div class="letter-sheet-frame">
+      <div class="letter-sheet__aura" aria-hidden="true"></div>
+      <span class="letter-sheet__depth" aria-hidden="true"></span>
+
+      <div class="letter-sheet" data-letter-sheet tabindex="-1">
+        <header class="letter-sheet__header">
+          <div class="letter-sheet__meta">
+            <span class="letter-sheet__kicker">
+              <span class="letter-sheet__dot" aria-hidden="true"></span>
+              PERSONAL LETTER{postmark ? ` · ${postmark}` : ''}
+            </span>
+            <span class="letter-sheet__route">{routeLine}</span>
+          </div>
+
+          <button
+            type="button"
+            class="letter-reseal-btn"
+            data-letter-close
+            aria-label="收起信笺，重新合上信封"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2.8" />
+              <path d="m4 7.5 8 5.5 8-5.5" />
+            </svg>
+            <span>合上信封</span>
+          </button>
+        </header>
+
+        <div
+          class="letter-sheet__body"
+          data-has-signature={hasSignature ? 'true' : undefined}
+          data-has-closing={hasClosing ? 'true' : undefined}
+        >
+          <slot />
+        </div>
+
+        <footer class="letter-sheet__footer">
+          <span class="letter-sheet__colophon">
+            {[location.toUpperCase(), postmark, `WRITTEN BY ${from.toUpperCase()}`].filter(Boolean).join(' · ')}
+          </span>
+          <button
+            type="button"
+            class="letter-reseal-btn"
+            data-letter-close
+            data-scroll-top="true"
+            aria-label="折回信封并回到信封位置"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2.8" />
+              <path d="m4 7.5 8 5.5 8-5.5" />
+            </svg>
+            <span>折回信封</span>
+          </button>
+        </footer>
+      </div>
+    </div>
+  </div>
+</section>
+
+<noscript>
+  <style>
+    [data-letter-experience] [data-envelope-stage],
+    [data-letter-experience] [data-letter-close] {
+      display: none !important;
+    }
+    [data-letter-experience] [data-letter-disclosure] {
+      display: block !important;
+      content-visibility: visible !important;
+    }
+  </style>
+</noscript>
+
+<script>
+  type StageState =
+    | 'sealed'
+    | 'unsealing'
+    | 'flap-open'
+    | 'extracting'
+    | 'clearing'
+    | 'revealing'
+    | 'open'
+    | 'closing';
+
+  const experiences = [...document.querySelectorAll<HTMLElement>('[data-letter-experience]')];
+
+  experiences.forEach((root) => {
+    const stage = root.querySelector<HTMLElement>('[data-envelope-stage]');
+    const trigger = root.querySelector<HTMLButtonElement>('[data-envelope-trigger]');
+    const lift = root.querySelector<HTMLElement>('[data-envelope-lift]');
+    const tilt = root.querySelector<HTMLElement>('[data-envelope-tilt]');
+    const flap = root.querySelector<HTMLElement>('[data-envelope-flap]');
+    const disclosure = root.querySelector<HTMLElement>('[data-letter-disclosure]');
+    const sheet = root.querySelector<HTMLElement>('[data-letter-sheet]');
+    const closeButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-letter-close]')];
+
+    if (!stage || !trigger || !disclosure || !sheet) return;
+
+    let state: StageState = 'sealed';
+    let timers: number[] = [];
+
+    // Decoupled liquid damping:
+    // - tiltCurX/Y + liftCur ease smoothly from/to 0 (physical inertia)
+    // - lightCurX/Y snap on entry while invisible and hold on exit while fading out (zero center-sweep flash!)
+    let opticalRaf = 0;
+    let lastFrameTime = 0;
+    let tiltTargetX = 0;
+    let tiltTargetY = 0;
+    let tiltCurX = 0;
+    let tiltCurY = 0;
+    let lightTargetX = 0;
+    let lightTargetY = 0;
+    let lightCurX = 0;
+    let lightCurY = 0;
+    let hoverTarget = 0;
+    let hoverCur = 0;
+    let liftTarget = 0;
+    let liftCur = 0;
+    let cachedLiftRect: DOMRect | null = null;
+
+    const clamp = (value: number, min: number, max: number) =>
+      Math.max(min, Math.min(max, value));
+
+    const clearTimers = () => {
+      timers.forEach((timerId) => window.clearTimeout(timerId));
+      timers = [];
+    };
+
+    const schedule = (fn: () => void, delayMs: number) => {
+      const id = window.setTimeout(fn, delayMs);
+      timers.push(id);
+    };
+
+    const prefersReducedMotion = () =>
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const setState = (next: StageState) => {
+      state = next;
+      root.dataset.state = next;
+    };
+
+    const writeOpticalVars = (
+      txNorm: number,
+      tyNorm: number,
+      lxNorm: number,
+      lyNorm: number,
+      hover: number,
+      elev: number,
+    ) => {
+      if (!tilt) return;
+      const tiltY = txNorm * 4.2;
+      const tiltX = -tyNorm * 3.4;
+      const liftY = -elev * 4;
+      // Sheen layer is inset: -40% (180% size); ±22% shift glides smoothly across the full envelope
+      const sheenX = lxNorm * 44;
+      const sheenY = lyNorm * 40;
+      // Rim layer is inset: -50% (200% size); ±25% shift centers the Fresnel peak directly on the perimeter edge
+      const rimX = lxNorm * 50;
+      const rimY = lyNorm * 50;
+      // Subtle synchronized crystal droplet glint inside the circular seal lens
+      const glintX = lxNorm * 28;
+      const glintY = lyNorm * 28;
+
+      tilt.style.setProperty('--tilt-x', `${tiltX.toFixed(3)}deg`);
+      tilt.style.setProperty('--tilt-y', `${tiltY.toFixed(3)}deg`);
+      tilt.style.setProperty('--lift-y', `${liftY.toFixed(2)}px`);
+      tilt.style.setProperty('--sheen-x', `${sheenX.toFixed(2)}%`);
+      tilt.style.setProperty('--sheen-y', `${sheenY.toFixed(2)}%`);
+      tilt.style.setProperty('--sheen-o', hover.toFixed(4));
+      tilt.style.setProperty('--lift-o', elev.toFixed(4));
+      tilt.style.setProperty('--rim-x', `${rimX.toFixed(2)}%`);
+      tilt.style.setProperty('--rim-y', `${rimY.toFixed(2)}%`);
+      tilt.style.setProperty('--glint-x', `${glintX.toFixed(2)}%`);
+      tilt.style.setProperty('--glint-y', `${glintY.toFixed(2)}%`);
+    };
+
+    const stopOpticalLoop = () => {
+      if (opticalRaf) {
+        window.cancelAnimationFrame(opticalRaf);
+        opticalRaf = 0;
+      }
+      lastFrameTime = 0;
+    };
+
+    const resetOpticalImmediate = () => {
+      stopOpticalLoop();
+      tiltTargetX = 0;
+      tiltTargetY = 0;
+      tiltCurX = 0;
+      tiltCurY = 0;
+      lightTargetX = 0;
+      lightTargetY = 0;
+      lightCurX = 0;
+      lightCurY = 0;
+      hoverTarget = 0;
+      hoverCur = 0;
+      liftTarget = 0;
+      liftCur = 0;
+      writeOpticalVars(0, 0, 0, 0, 0, 0);
+    };
+
+    const tickOptical = (now: number) => {
+      opticalRaf = 0;
+      const canRun = state === 'sealed' || state === 'unsealing';
+      if (!canRun || prefersReducedMotion()) {
+        resetOpticalImmediate();
+        return;
+      }
+
+      const dt = lastFrameTime ? Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000)) : 1 / 60;
+      lastFrameTime = now;
+
+      // Brisk liquid release during unsealing so click-while-hovered settles smoothly without a 1-frame snap
+      const isUnsealing = state === 'unsealing';
+      const tiltSpeed = isUnsealing ? 18 : 8.5;
+      const lightSpeed = isUnsealing ? 14 : 11;
+      const opacitySpeed = isUnsealing ? 18 : (hoverTarget > hoverCur ? 9.5 : 7.5);
+
+      const tiltFactor = 1 - Math.exp(-dt * tiltSpeed);
+      const lightFactor = 1 - Math.exp(-dt * lightSpeed);
+      const opacityFactor = 1 - Math.exp(-dt * opacitySpeed);
+
+      tiltCurX += (tiltTargetX - tiltCurX) * tiltFactor;
+      tiltCurY += (tiltTargetY - tiltCurY) * tiltFactor;
+      lightCurX += (lightTargetX - lightCurX) * lightFactor;
+      lightCurY += (lightTargetY - lightCurY) * lightFactor;
+      hoverCur += (hoverTarget - hoverCur) * opacityFactor;
+      liftCur += (liftTarget - liftCur) * tiltFactor;
+
+      const settled =
+        Math.abs(tiltTargetX - tiltCurX) < 0.0005
+        && Math.abs(tiltTargetY - tiltCurY) < 0.0005
+        && Math.abs(lightTargetX - lightCurX) < 0.0005
+        && Math.abs(lightTargetY - lightCurY) < 0.0005
+        && Math.abs(hoverTarget - hoverCur) < 0.0006
+        && Math.abs(liftTarget - liftCur) < 0.0006;
+
+      if (settled) {
+        tiltCurX = tiltTargetX;
+        tiltCurY = tiltTargetY;
+        lightCurX = lightTargetX;
+        lightCurY = lightTargetY;
+        hoverCur = hoverTarget;
+        liftCur = liftTarget;
+        writeOpticalVars(tiltCurX, tiltCurY, lightCurX, lightCurY, hoverCur, liftCur);
+        lastFrameTime = 0;
+        return;
+      }
+
+      writeOpticalVars(tiltCurX, tiltCurY, lightCurX, lightCurY, hoverCur, liftCur);
+      opticalRaf = window.requestAnimationFrame(tickOptical);
+    };
+
+    const ensureOpticalLoop = () => {
+      if (!opticalRaf && (state === 'sealed' || state === 'unsealing') && !prefersReducedMotion()) {
+        lastFrameTime = 0;
+        opticalRaf = window.requestAnimationFrame(tickOptical);
+      }
+    };
+
+    const setHiddenUntilFound = (el: HTMLElement) => {
+      // Standard HTML value; browsers without until-found (e.g. Safari) treat it as hidden.
+      el.setAttribute('hidden', 'until-found');
+    };
+
+    const frameEnvelopeInView = () => {
+      const rect = root.getBoundingClientRect();
+      const headerClearance = 76;
+      const isOutOfFrame = rect.top < headerClearance || rect.bottom > window.innerHeight;
+      if (isOutOfFrame) {
+        root.scrollIntoView({ behavior: 'auto', block: 'center' });
+      }
+    };
+
+    const openImmediately = (shouldFocus = false) => {
+      clearTimers();
+      resetOpticalImmediate();
+      delete root.dataset.returning;
+      stage.hidden = true;
+      flap?.removeAttribute('data-flap-behind');
+      disclosure.removeAttribute('hidden');
+      trigger.setAttribute('aria-expanded', 'true');
+      setState('open');
+      if (shouldFocus) {
+        sheet.focus({ preventScroll: true });
+      }
+    };
+
+    const openLetter = (viaKeyboard = false) => {
+      if (state !== 'sealed') return;
+      clearTimers();
+      delete root.dataset.returning;
+
+      if (prefersReducedMotion()) {
+        openImmediately(viaKeyboard);
+        return;
+      }
+
+      trigger.setAttribute('aria-expanded', 'true');
+      setState('unsealing');
+
+      // Gently melt tilt & specular lighting to neutral during Beat 1 (zero 1-frame click snap)
+      tiltTargetX = 0;
+      tiltTargetY = 0;
+      hoverTarget = 0;
+      liftTarget = 0;
+      ensureOpticalLoop();
+
+      // Beat 2: Sculpted glass flap hinges open smoothly after optical medallion releases.
+      schedule(() => {
+        resetOpticalImmediate();
+        setState('flap-open');
+      }, 155);
+
+      // Flip flap behind the sheet right as it passes vertical (90deg).
+      schedule(() => {
+        flap?.setAttribute('data-flap-behind', 'true');
+      }, 325);
+
+      // Beat 3: Letter card glides out of the translucent Liquid Glass pocket.
+      schedule(() => {
+        setState('extracting');
+      }, 440);
+
+      // Beat 4a: Envelope stage exits cleanly before full sheet appears (zero double-exposure).
+      schedule(() => {
+        setState('clearing');
+      }, 1040);
+
+      // Beat 4b: Remove envelope stage from flow, then reveal the full Liquid Glass reading sheet.
+      schedule(() => {
+        stage.hidden = true;
+        flap?.removeAttribute('data-flap-behind');
+        disclosure.removeAttribute('hidden');
+        void disclosure.offsetHeight;
+        setState('revealing');
+      }, 1280);
+
+      // Settle cleanly into resting open state.
+      schedule(() => {
+        setState('open');
+        if (viaKeyboard) {
+          sheet.focus({ preventScroll: true });
+        }
+      }, 1770);
+    };
+
+    const closeLetter = (ensureFramed = false) => {
+      if (state !== 'open' && state !== 'revealing') return;
+      clearTimers();
+      resetOpticalImmediate();
+      delete root.dataset.returning;
+
+      stage.hidden = true;
+      flap?.removeAttribute('data-flap-behind');
+
+      if (prefersReducedMotion()) {
+        setHiddenUntilFound(disclosure);
+        stage.hidden = false;
+        trigger.setAttribute('aria-expanded', 'false');
+        setState('sealed');
+        if (ensureFramed) frameEnvelopeInView();
+        trigger.focus({ preventScroll: true });
+        return;
+      }
+
+      setState('closing');
+
+      schedule(() => {
+        setHiddenUntilFound(disclosure);
+        stage.hidden = false;
+        trigger.setAttribute('aria-expanded', 'false');
+        root.dataset.returning = 'true';
+        cachedLiftRect = null;
+        setState('sealed');
+
+        if (ensureFramed) {
+          frameEnvelopeInView();
+        } else {
+          const rect = root.getBoundingClientRect();
+          if (rect.top < 72) {
+            root.scrollIntoView({ behavior: 'auto', block: 'start' });
+          }
+        }
+        trigger.focus({ preventScroll: true });
+        schedule(() => {
+          delete root.dataset.returning;
+        }, 380);
+      }, 240);
+    };
+
+    trigger.addEventListener('click', (event) => {
+      const viaKeyboard = event.detail === 0;
+      openLetter(viaKeyboard);
+    });
+
+    closeButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        closeLetter(button.dataset.scrollTop === 'true');
+      });
+    });
+
+    // Native Find-in-page (Cmd+F) & text-fragment deep-link support.
+    disclosure.addEventListener('beforematch', () => {
+      if (state !== 'open') {
+        openImmediately(false);
+      }
+    });
+
+    // Smooth, zero-flicker pointer-reactive Liquid Glass optics on fine hover pointers.
+    if (lift && tilt && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      const measureLiftRect = () => {
+        cachedLiftRect = lift.getBoundingClientRect();
+        return cachedLiftRect;
+      };
+
+      const invalidateRect = () => {
+        cachedLiftRect = null;
+      };
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(invalidateRect);
+        ro.observe(lift);
+      }
+      window.addEventListener('scroll', invalidateRect, { passive: true });
+      window.addEventListener('resize', invalidateRect, { passive: true });
+
+      const updatePointerTarget = (event: PointerEvent) => {
+        if (event.pointerType === 'touch' || state !== 'sealed' || prefersReducedMotion()) return;
+        const rect = cachedLiftRect ?? measureLiftRect();
+        if (!rect.width || !rect.height) return;
+
+        const rawNx = (event.clientX - rect.left) / rect.width - 0.5;
+        const rawNy = (event.clientY - rect.top) / rect.height - 0.5;
+        const nx = clamp(rawNx, -0.5, 0.5);
+        const ny = clamp(rawNy, -0.5, 0.5);
+        const isOverPill = event.clientY > rect.bottom + 4;
+
+        const nextLightX = isOverPill ? nx * 0.45 : nx;
+        const nextLightY = isOverPill ? 0.46 : ny;
+
+        // When entering from rest (sheen invisible), anchor light at the exact entry point
+        // so specular illumination blooms softly in place rather than sweeping outward from center.
+        if (hoverCur < 0.015) {
+          lightCurX = nextLightX;
+          lightCurY = nextLightY;
+        }
+
+        lightTargetX = nextLightX;
+        lightTargetY = nextLightY;
+
+        if (isOverPill) {
+          tiltTargetX = 0;
+          tiltTargetY = 0;
+          hoverTarget = 0.28;
+          liftTarget = 0.45;
+        } else {
+          tiltTargetX = nx;
+          tiltTargetY = ny;
+          hoverTarget = 1;
+          liftTarget = 1;
+        }
+
+        ensureOpticalLoop();
+      };
+
+      const releasePointerTarget = () => {
+        cachedLiftRect = null;
+        if (state !== 'sealed') return;
+        // Keep lightTargetX/Y at the exit edge while fading hoverTarget -> 0 (zero sweep-back flash!)
+        tiltTargetX = 0;
+        tiltTargetY = 0;
+        hoverTarget = 0;
+        liftTarget = 0;
+        ensureOpticalLoop();
+      };
+
+      trigger.addEventListener('pointerenter', (event) => {
+        measureLiftRect();
+        updatePointerTarget(event);
+      }, { passive: true });
+      trigger.addEventListener('pointermove', updatePointerTarget, { passive: true });
+      trigger.addEventListener('pointerleave', releasePointerTarget, { passive: true });
+      trigger.addEventListener('pointercancel', releasePointerTarget, { passive: true });
+      window.addEventListener('blur', releasePointerTarget, { passive: true });
+    }
+
+    // Deep link support (?open=1, #letter, or #letter-sheet-<id>)
+    const params = new URLSearchParams(window.location.search);
+    if (
+      params.get('open') === '1'
+      || window.location.hash === '#letter'
+      || (disclosure.id && window.location.hash === `#${disclosure.id}`)
+    ) {
+      openImmediately(false);
+    }
+  });
+</script>
+
+<style>
+  .letter-experience {
+    /* Apple Liquid Glass Optical Palette — Light Mode (Clear Crystal over Ambient Light Field) */
+    --glass-aura-sky: rgb(72 184 252 / 46%);
+    --glass-aura-iris: rgb(132 142 254 / 36%);
+    --glass-aura-pearl: rgb(252 178 160 / 34%);
+
+    /* Genuinely translucent glass layers so chromatic atmosphere & backdrop blur breathe through */
+    --glass-back-top: rgb(246 251 255 / 56%);
+    --glass-back-mid: rgb(232 243 254 / 46%);
+    --glass-back-bot: rgb(224 238 253 / 54%);
+    --glass-interior-glow: rgb(255 255 255 / 52%);
+    --glass-interior-mid: rgb(206 228 250 / 16%);
+    --glass-interior-shade: rgb(28 66 112 / 14%);
+    --glass-etch: rgb(46 94 142 / 18%);
+    --glass-etch-soft: rgb(46 94 142 / 10%);
+
+    --glass-pocket-hi: rgb(252 254 255 / 58%);
+    --glass-pocket-mid: rgb(236 246 255 / 52%);
+    --glass-pocket-lo: rgb(224 239 254 / 62%);
+    --glass-wing-l-hi: rgb(255 255 255 / 42%);
+    --glass-wing-l-lo: rgb(198 224 250 / 22%);
+    --glass-wing-r-hi: rgb(224 238 254 / 32%);
+    --glass-wing-r-lo: rgb(172 204 238 / 26%);
+    --glass-tongue-hi: rgb(255 255 255 / 66%);
+    --glass-tongue-mid: rgb(238 248 255 / 48%);
+    --glass-tongue-lo: rgb(218 236 254 / 58%);
+    --glass-caustic-cool: rgb(74 188 252 / 24%);
+    --glass-caustic-warm: rgb(246 184 176 / 20%);
+
+    --glass-flap-hi: rgb(250 253 255 / 72%);
+    --glass-flap-mid: rgb(238 247 255 / 58%);
+    --glass-flap-lo: rgb(220 237 254 / 58%);
+    --glass-band-hi: rgb(255 255 255 / 48%);
+    --glass-band-lo: rgb(92 178 246 / 16%);
+    --glass-flap-back-hi: rgb(242 248 255 / 88%);
+    --glass-flap-back-lo: rgb(224 238 253 / 82%);
+    --glass-hinge-shade: rgb(28 64 106 / 14%);
+
+    --glass-specular: rgb(255 255 255 / 96%);
+    --glass-specular-soft: rgb(255 255 255 / 66%);
+    --glass-seam: rgb(36 78 122 / 20%);
+    --glass-fold-cast: rgb(22 56 96 / 8%);
+    --glass-flap-shadow: rgb(20 52 90 / 15%);
+    /* Uniform crystalline outer edge keeps all 4 corners crisp on pure white #fff */
+    --glass-rim-outer: rgb(38 82 130 / 24%);
+    --glass-rim-hi: rgb(255 255 255 / 98%);
+    --glass-rim-accent: rgb(104 186 244 / 62%);
+    --glass-rim-lo: rgb(58 106 156 / 34%);
+    --glass-rim-bottom: rgb(255 255 255 / 94%);
+
+    /* Silky zero-flicker GPU specular & Fresnel rim tokens */
+    --glass-sheen-strength: 0.56;
+    --glass-sheen-core: rgb(255 255 255 / 40%);
+    --glass-sheen-tint: rgb(148 214 255 / 18%);
+    --glass-rim-glow: rgb(255 255 255 / 100%);
+    --glass-rim-glow-accent: rgb(62 178 248 / 86%);
+    --glass-rim-glow-iris: rgb(138 148 254 / 44%);
+
+    --glass-shadow-tight: rgb(18 46 80 / 10%);
+    --glass-shadow-ambient: rgb(20 56 102 / 17%);
+    --glass-shadow-tint: rgb(26 144 196 / 16%);
+    --glass-desk-core: rgb(24 64 114 / 20%);
+    --glass-desk-soft: rgb(68 152 224 / 15%);
+
+    --seal-lens-hi: rgb(255 255 255 / 88%);
+    --seal-lens-mid: rgb(232 246 255 / 68%);
+    --seal-lens-lo: rgb(192 222 250 / 78%);
+    --seal-caustic: rgb(74 186 252 / 56%);
+    --seal-spec-top: rgb(255 255 255 / 98%);
+    --seal-rim-hi: rgb(255 255 255 / 100%);
+    --seal-rim-mid: rgb(116 190 244 / 78%);
+    --seal-rim-lo: rgb(42 94 148 / 46%);
+    --seal-ring: rgb(32 86 138 / 28%);
+    --seal-dot: rgb(16 122 162 / 82%);
+    --seal-glyph: #102940;
+    --seal-shadow: rgb(18 56 104 / 24%);
+
+    --env-ink: #111e2c;
+    --env-ink-muted: #3d5166;
+
+    --hint-bg: rgb(255 255 255 / 78%);
+    --hint-bg-hover: rgb(255 255 255 / 94%);
+    --hint-border: rgb(46 88 134 / 18%);
+    --hint-border-hover: rgb(20 126 164 / 38%);
+    --hint-ink: #34485c;
+
+    --letter-surface-top: rgb(255 255 255 / 86%);
+    --letter-surface-bot: rgb(246 251 255 / 80%);
+    --letter-surface-fallback: #fbfdff;
+    --letter-border: rgb(56 104 152 / 18%);
+    --letter-rule: rgb(58 100 142 / 16%);
+    --letter-ink: #161f2a;
+    --letter-ink-soft: #35475b;
+    --letter-muted: #47586c;
+    --letter-accent: #12789a;
+    --letter-specular-top: rgb(255 255 255 / 98%);
+    --letter-quote-bg: rgb(232 245 255 / 52%);
+    --letter-quote-border: rgb(96 178 232 / 30%);
+    --letter-shadow-main: rgb(18 52 92 / 12%);
+    --letter-shadow-ambient: rgb(18 42 74 / 5%);
+    --letter-pill-bg: rgb(255 255 255 / 76%);
+    --letter-pill-border: rgb(54 98 144 / 22%);
+
+    position: relative;
+    isolation: isolate;
+    margin: 0.25rem 0 2.5rem;
+    scroll-margin-top: 4.5rem;
+  }
+
+  :global(:root[data-theme="dark"]) .letter-experience {
+    /* Apple Liquid Glass Optical Palette — Dark Mode (Smoked Sapphire Crystal over Aurora Light Field) */
+    --glass-aura-sky: rgb(62 192 252 / 36%);
+    --glass-aura-iris: rgb(126 136 254 / 30%);
+    --glass-aura-pearl: rgb(72 178 214 / 24%);
+
+    /* True smoked crystal translucency (not flat opaque matte grey!) */
+    --glass-back-top: rgb(66 80 104 / 42%);
+    --glass-back-mid: rgb(44 54 72 / 34%);
+    --glass-back-bot: rgb(32 40 56 / 44%);
+    --glass-interior-glow: rgb(156 218 255 / 14%);
+    --glass-interior-mid: rgb(20 28 42 / 10%);
+    --glass-interior-shade: rgb(0 0 0 / 34%);
+    --glass-etch: rgb(204 232 255 / 15%);
+    --glass-etch-soft: rgb(204 232 255 / 8%);
+
+    --glass-pocket-hi: rgb(64 78 102 / 46%);
+    --glass-pocket-mid: rgb(46 56 76 / 44%);
+    --glass-pocket-lo: rgb(34 42 58 / 54%);
+    --glass-wing-l-hi: rgb(255 255 255 / 14%);
+    --glass-wing-l-lo: rgb(156 206 252 / 6%);
+    --glass-wing-r-hi: rgb(192 224 255 / 10%);
+    --glass-wing-r-lo: rgb(8 14 24 / 22%);
+    --glass-tongue-hi: rgb(255 255 255 / 18%);
+    --glass-tongue-mid: rgb(206 232 255 / 9%);
+    --glass-tongue-lo: rgb(168 208 248 / 12%);
+    --glass-caustic-cool: rgb(88 202 255 / 22%);
+    --glass-caustic-warm: rgb(164 156 255 / 18%);
+
+    --glass-flap-hi: rgb(88 104 132 / 52%);
+    --glass-flap-mid: rgb(58 70 92 / 42%);
+    --glass-flap-lo: rgb(40 50 68 / 48%);
+    --glass-band-hi: rgb(255 255 255 / 22%);
+    --glass-band-lo: rgb(104 202 255 / 14%);
+    --glass-flap-back-hi: rgb(52 62 80 / 82%);
+    --glass-flap-back-lo: rgb(36 44 58 / 80%);
+    --glass-hinge-shade: rgb(0 0 0 / 36%);
+
+    --glass-specular: rgb(255 255 255 / 44%);
+    --glass-specular-soft: rgb(255 255 255 / 22%);
+    --glass-seam: rgb(0 0 0 / 42%);
+    --glass-fold-cast: rgb(0 0 0 / 30%);
+    --glass-flap-shadow: rgb(0 0 0 / 48%);
+    --glass-rim-outer: rgb(255 255 255 / 22%);
+    --glass-rim-hi: rgb(255 255 255 / 54%);
+    --glass-rim-accent: rgb(132 214 255 / 42%);
+    --glass-rim-lo: rgb(255 255 255 / 18%);
+    --glass-rim-bottom: rgb(255 255 255 / 28%);
+
+    --glass-sheen-strength: 0.44;
+    --glass-sheen-core: rgb(255 255 255 / 24%);
+    --glass-sheen-tint: rgb(118 208 255 / 16%);
+    --glass-rim-glow: rgb(255 255 255 / 92%);
+    --glass-rim-glow-accent: rgb(116 212 255 / 76%);
+    --glass-rim-glow-iris: rgb(164 156 255 / 46%);
+
+    --glass-shadow-tight: rgb(0 0 0 / 36%);
+    --glass-shadow-ambient: rgb(0 0 0 / 58%);
+    --glass-shadow-tint: rgb(48 148 212 / 18%);
+    --glass-desk-core: rgb(0 0 0 / 58%);
+    --glass-desk-soft: rgb(44 134 198 / 18%);
+
+    --seal-lens-hi: rgb(124 152 188 / 68%);
+    --seal-lens-mid: rgb(68 84 110 / 58%);
+    --seal-lens-lo: rgb(38 48 68 / 72%);
+    --seal-caustic: rgb(104 206 255 / 48%);
+    --seal-spec-top: rgb(255 255 255 / 56%);
+    --seal-rim-hi: rgb(255 255 255 / 76%);
+    --seal-rim-mid: rgb(138 212 255 / 52%);
+    --seal-rim-lo: rgb(255 255 255 / 22%);
+    --seal-ring: rgb(216 238 255 / 28%);
+    --seal-dot: rgb(128 216 255 / 88%);
+    --seal-glyph: #f4f9ff;
+    --seal-shadow: rgb(0 0 0 / 52%);
+
+    --env-ink: #f0f6fc;
+    --env-ink-muted: #c2d0de;
+
+    --hint-bg: rgb(52 60 74 / 60%);
+    --hint-bg-hover: rgb(64 74 92 / 78%);
+    --hint-border: rgb(255 255 255 / 18%);
+    --hint-border-hover: rgb(126 214 255 / 48%);
+    --hint-ink: #d4e0ec;
+
+    --letter-surface-top: rgb(44 48 58 / 80%);
+    --letter-surface-bot: rgb(35 39 48 / 76%);
+    --letter-surface-fallback: #2b2d32;
+    --letter-border: rgb(255 255 255 / 15%);
+    --letter-rule: rgb(220 234 250 / 15%);
+    --letter-ink: #ecf2f8;
+    --letter-ink-soft: #cbd6e2;
+    /* High-contrast muted ink (>= 6.4:1 on smoked glass & capsule pills) */
+    --letter-muted: #b8c6d4;
+    --letter-accent: #78cef4;
+    --letter-specular-top: rgb(255 255 255 / 28%);
+    --letter-quote-bg: rgb(116 204 252 / 10%);
+    --letter-quote-border: rgb(132 212 255 / 24%);
+    --letter-shadow-main: rgb(0 0 0 / 50%);
+    --letter-shadow-ambient: rgb(0 0 0 / 28%);
+    --letter-pill-bg: rgb(52 58 70 / 68%);
+    --letter-pill-border: rgb(255 255 255 / 18%);
+  }
+
+  /* =========================
+     Phase 1: Liquid Glass Envelope Stage
+     ========================= */
+  .envelope-stage {
+    position: relative;
+    padding: clamp(0.7rem, 2.2vw, 1.35rem) 0 clamp(1.5rem, 3.2vw, 2.4rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: opacity 0.24s cubic-bezier(0.4, 0, 0.2, 1), transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .envelope-stage[hidden] {
+    display: none;
+  }
+
+  /* Layered atmospheric chromatic light field refracted through the translucent glass */
+  .envelope-aura {
+    position: absolute;
+    z-index: 0;
+    top: 46%;
+    left: 50%;
+    width: min(100%, 34rem);
+    height: min(100%, 22rem);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    opacity: 0.96;
+    transition: opacity 0.4s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .envelope-aura__orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(44px);
+  }
+
+  .envelope-aura__orb--sky {
+    top: 6%;
+    left: 10%;
+    width: 56%;
+    height: 78%;
+    background: radial-gradient(circle, var(--glass-aura-sky) 0%, transparent 70%);
+  }
+
+  .envelope-aura__orb--iris {
+    top: 14%;
+    right: 8%;
+    width: 54%;
+    height: 78%;
+    background: radial-gradient(circle, var(--glass-aura-iris) 0%, transparent 70%);
+  }
+
+  .envelope-aura__orb--pearl {
+    bottom: 2%;
+    left: 26%;
+    width: 48%;
+    height: 60%;
+    background: radial-gradient(circle, var(--glass-aura-pearl) 0%, transparent 70%);
+  }
+
+  .envelope-motion {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .letter-experience[data-returning="true"] .envelope-motion {
+    animation: envelope-return 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes envelope-return {
+    from {
+      opacity: 0;
+      transform: translateY(-0.65rem) scale(0.975);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .envelope-trigger {
+    position: relative;
+    width: min(100%, 24.5rem, 52vh);
+    width: min(100%, 24.5rem, 52svh);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .envelope-trigger:focus-visible {
+    outline: none;
+  }
+
+  .envelope-trigger:focus-visible .envelope {
+    box-shadow:
+      0 0 0 3px var(--page-bg),
+      0 0 0 5.5px var(--letter-accent),
+      0 18px 42px -14px var(--glass-shadow-ambient);
+  }
+
+  /* Stationary measurement box while sealed; bottom-anchored scale during opening */
+  .envelope-lift {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 600 / 390;
+    perspective: 1400px;
+    transform-origin: 50% 100%;
+    transition: transform 0.54s cubic-bezier(0.22, 0.82, 0.24, 1);
+  }
+
+  /* Driven smoothly by rAF exponential damping through sealed & unsealing (no 1-frame snap on click!) */
+  .envelope-tilt {
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    --lift-y: 0px;
+    --sheen-x: 0%;
+    --sheen-y: 0%;
+    --sheen-o: 0;
+    --lift-o: 0;
+    --rim-x: 0%;
+    --rim-y: 0%;
+    --glint-x: 0%;
+    --glint-y: 0%;
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: translate3d(0, var(--lift-y), 0) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    will-change: transform;
+  }
+
+  .letter-experience:not([data-state="sealed"]):not([data-state="unsealing"]) .envelope-tilt {
+    transform: none;
+    will-change: auto;
+  }
+
+  .envelope-press {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .letter-experience[data-state="sealed"] .envelope-trigger:active .envelope-press {
+    transform: scale(0.986);
+  }
+
+  .envelope-shadow {
+    position: absolute;
+    inset: 12% 5% -6% 5%;
+    border-radius: 1.8rem;
+    background: radial-gradient(
+      ellipse at 50% 56%,
+      var(--glass-desk-core) 0%,
+      var(--glass-desk-soft) 52%,
+      transparent 78%
+    );
+    filter: blur(22px);
+    transform: translate3d(0, calc(10px + var(--lift-o) * 6px), 0) scale(calc(0.98 + var(--lift-o) * 0.03));
+    opacity: calc(0.86 + var(--lift-o) * 0.14);
+    pointer-events: none;
+  }
+
+  .envelope {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 4.333% / 6.667%;
+    perspective: 1400px;
+    box-shadow:
+      0 1px 2px var(--glass-shadow-tight),
+      0 18px 42px -14px var(--glass-shadow-ambient),
+      0 8px 24px -10px var(--glass-shadow-tint);
+  }
+
+  .env-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* SVG semantic theme mappings */
+  .svg-glass-etch { stroke: var(--glass-etch); }
+  .svg-glass-etch-soft { stroke: var(--glass-etch-soft); }
+  .svg-glass-specular { stroke: var(--glass-specular); }
+  .svg-glass-specular-soft { stroke: var(--glass-specular-soft); }
+  .svg-glass-seam { stroke: var(--glass-seam); }
+  .svg-fold-cast { fill: var(--glass-fold-cast); }
+  .svg-glass-rim-outer { stroke: var(--glass-rim-outer); }
+  .svg-glass-rim-bottom { stroke: var(--glass-rim-bottom); }
+  .svg-flap-rest-shadow {
+    fill: var(--glass-flap-shadow);
+    transition: opacity 0.28s ease;
+  }
+  .svg-seal-ring { stroke: var(--seal-ring); }
+  .svg-seal-dot { fill: var(--seal-dot); }
+  .svg-seal-glyph {
+    fill: var(--seal-glyph);
+    font-family: "Times New Roman", Georgia, serif;
+    font-weight: 700;
+    font-style: italic;
+  }
+
+  /* Layer 1: Liquid Glass Back Casing (single steady GPU layer for flicker-free backdrop blur) */
+  .env-back {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    transform: translateZ(0);
+    -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.03);
+    backdrop-filter: blur(24px) saturate(190%) brightness(1.03);
+  }
+
+  /* Layer 2: Nested Luminous Letter Card (text stays invisible while sealed -> zero muddy bleed-through) */
+  .env-sheet {
+    position: absolute;
+    z-index: 3;
+    top: 12%;
+    right: 7.5%;
+    left: 7.5%;
+    height: 76%;
+    container-type: inline-size;
+    border: 1px solid var(--letter-border);
+    border-radius: 14px;
+    background: linear-gradient(180deg, var(--letter-surface-top), var(--letter-surface-bot));
+    box-shadow:
+      0 -2px 12px var(--letter-shadow-ambient),
+      0 8px 22px -6px var(--letter-shadow-main),
+      inset 0 1px 0 var(--letter-specular-top);
+    transform: translateY(0%);
+    opacity: 0.22;
+    transition:
+      transform 0.52s cubic-bezier(0.2, 0.88, 0.28, 1),
+      opacity 0.28s ease;
+    overflow: hidden;
+    text-align: left;
+  }
+
+  .env-sheet__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 1.65cqw;
+    padding: 3.6cqw 5.4cqw 4.2cqw;
+    opacity: 0;
+    transition: opacity 0.28s ease;
+  }
+
+  .env-sheet__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 1.4cqw;
+    border-bottom: 1px solid var(--letter-rule);
+    color: var(--letter-muted);
+    font-family: var(--font-code);
+    font-size: 2.15cqw;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+  }
+
+  .env-sheet__kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.1cqw;
+  }
+
+  .env-sheet__dot {
+    width: 1.2cqw;
+    height: 1.2cqw;
+    border-radius: 50%;
+    background: var(--letter-accent);
+  }
+
+  .env-sheet__salutation {
+    color: var(--letter-ink);
+    font-family: var(--font-serif);
+    font-size: 3.45cqw;
+    font-weight: 700;
+    line-height: 1.32;
+  }
+
+  .env-sheet__excerpt {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--letter-ink-soft);
+    font-family: var(--font-serif);
+    font-size: 2.55cqw;
+    line-height: 1.58;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .env-sheet__lines {
+    display: grid;
+    gap: 1.5cqw;
+    margin-top: 0.6cqw;
+    opacity: 0.68;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+  }
+
+  .env-sheet__lines span {
+    display: block;
+    height: 1.5px;
+    border-radius: 999px;
+    background: var(--letter-rule);
+  }
+
+  .env-sheet__lines span:nth-child(1) { width: 88%; }
+  .env-sheet__lines span:nth-child(2) { width: 74%; }
+  .env-sheet__lines span:nth-child(3) { width: 54%; }
+
+  /* Layer 3: Frosted Liquid Glass Front Pocket */
+  .env-pocket {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+
+  .env-pocket-svg {
+    position: relative;
+    z-index: 1;
+  }
+
+  .env-address {
+    position: absolute;
+    z-index: 2;
+    right: 9%;
+    bottom: 9.2%;
+    left: 9%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.22rem;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .env-address__to {
+    color: var(--env-ink);
+    font-family: var(--font-serif);
+    font-size: clamp(0.9rem, 2.2vw, 1.08rem);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.28;
+  }
+
+  .env-address__meta {
+    color: var(--env-ink-muted);
+    font-family: var(--font-code);
+    font-size: clamp(0.55rem, 1.3vw, 0.62rem);
+    letter-spacing: 0.11em;
+    line-height: 1.3;
+  }
+
+  /* Layer 4: Hinged 3D Liquid Glass Top Flap */
+  .env-flap {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 57.436%;
+    transform-origin: top center;
+    transform-style: preserve-3d;
+    transform: rotateX(0deg);
+    transition: transform 0.52s cubic-bezier(0.26, 0.82, 0.22, 1);
+  }
+
+  .env-flap[data-flap-behind="true"] {
+    z-index: 2;
+  }
+
+  .env-flap__face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .env-flap__face--front {
+    transform: translateZ(0.4px);
+  }
+
+  .env-flap__face--back {
+    transform: rotateY(180deg) translateZ(0.4px);
+  }
+
+  /* Layer 5: Sculpted Liquid Glass Crystal Droplet Medallion */
+  .env-seal {
+    position: absolute;
+    z-index: 6;
+    top: 53.2%;
+    left: 50%;
+    width: clamp(3rem, 10vw, 3.8rem);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    transition:
+      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease;
+    transition-timing-function: linear(0, 0.48 16%, 1.05 42%, 0.99 70%, 1), ease;
+  }
+
+  .env-seal__lens {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    transform: translateZ(0);
+    -webkit-backdrop-filter: blur(10px) saturate(195%) brightness(1.05);
+    backdrop-filter: blur(10px) saturate(195%) brightness(1.05);
+    box-shadow:
+      0 6px 16px -4px var(--seal-shadow),
+      0 2px 5px var(--glass-shadow-tight),
+      inset 0 1.5px 1px var(--seal-spec-top);
+    transition: box-shadow 0.3s ease;
+  }
+
+  .env-seal__svg {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Synchronized convex droplet specular glint driven by GPU translate3d */
+  .env-seal__glint {
+    position: absolute;
+    z-index: 2;
+    inset: -35%;
+    background: radial-gradient(
+      ellipse 34% 26% at 50% 42%,
+      rgb(255 255 255 / 42%) 0%,
+      rgb(160 220 255 / 14%) 46%,
+      transparent 74%
+    );
+    opacity: calc(var(--sheen-o) * 0.72);
+    transform: translate3d(var(--glint-x), var(--glint-y), 0);
+    will-change: transform, opacity;
+    pointer-events: none;
+  }
+
+  .env-seal__pulse {
+    position: absolute;
+    inset: -14%;
+    border: 1.5px solid var(--letter-accent);
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0.82);
+    pointer-events: none;
+  }
+
+  .letter-experience[data-state="sealed"] .envelope-trigger:hover .env-seal {
+    transform: translate(-50%, -50%) scale(1.055);
+  }
+
+  .letter-experience[data-state="sealed"] .envelope-trigger:hover .env-seal__lens {
+    box-shadow:
+      0 10px 22px -4px var(--seal-shadow),
+      0 3px 8px var(--glass-shadow-tight),
+      inset 0 1.5px 1.5px var(--seal-spec-top);
+  }
+
+  .letter-experience[data-state="sealed"] .envelope-trigger:active .env-seal {
+    transform: translate(-50%, -50%) scale(0.94);
+    transition-duration: 0.14s;
+  }
+
+  /* Layer 6: GPU-Composited Zero-Flicker Specular Sheen & Dual Fresnel Prismatic Rim */
+  .env-optical-sheen {
+    position: absolute;
+    z-index: 7;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  .env-optical-sheen__glow {
+    position: absolute;
+    inset: -40%;
+    background: radial-gradient(
+      ellipse 46% 42% at 50% 50%,
+      var(--glass-sheen-core) 0%,
+      var(--glass-sheen-tint) 40%,
+      transparent 74%
+    );
+    opacity: calc(var(--sheen-o) * var(--glass-sheen-strength));
+    transform: translate3d(var(--sheen-x), var(--sheen-y), 0);
+    will-change: transform, opacity;
+  }
+
+  .env-rim-specular {
+    display: none;
+  }
+
+  @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+    .env-rim-specular {
+      position: absolute;
+      z-index: 7;
+      inset: 0;
+      display: block;
+      padding: 1.6px;
+      border-radius: inherit;
+      overflow: hidden;
+      pointer-events: none;
+      -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      transition: opacity 0.22s ease;
+    }
+
+    /* Primary near-edge Fresnel specular arc (valid ellipse <percentage> syntax!) */
+    .env-rim-specular__light {
+      position: absolute;
+      inset: -50%;
+      background: radial-gradient(
+        ellipse 32% 38% at 50% 50%,
+        var(--glass-rim-glow) 0%,
+        var(--glass-rim-glow-accent) 36%,
+        var(--glass-rim-glow-iris) 58%,
+        transparent 78%
+      );
+      opacity: var(--sheen-o);
+      transform: translate3d(var(--rim-x), var(--rim-y), 0);
+      will-change: transform, opacity;
+    }
+
+    /* Subtle opposite-edge refractive caustic counter-arc (authentic thick-glass optics) */
+    .env-rim-specular__counter {
+      position: absolute;
+      inset: -50%;
+      background: radial-gradient(
+        ellipse 28% 34% at 50% 50%,
+        var(--glass-rim-glow-accent) 0%,
+        var(--glass-rim-glow-iris) 44%,
+        transparent 74%
+      );
+      opacity: calc(var(--sheen-o) * 0.44);
+      transform: translate3d(calc(var(--rim-x) * -0.82), calc(var(--rim-y) * -0.82), 0);
+      will-change: transform, opacity;
+    }
+  }
+
+  .letter-experience:not([data-state="sealed"]):not([data-state="unsealing"]) .env-optical-sheen,
+  .letter-experience:not([data-state="sealed"]):not([data-state="unsealing"]) .env-rim-specular {
+    opacity: 0;
+  }
+
+  /* Liquid Glass Invitation Pill Beneath the Envelope */
+  .envelope-hint {
+    margin-top: 1.05rem;
+    padding: 0.36rem 0.94rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.46rem;
+    border: 1px solid var(--hint-border);
+    border-radius: 999px;
+    color: var(--hint-ink);
+    background: var(--hint-bg);
+    -webkit-backdrop-filter: blur(16px) saturate(175%);
+    backdrop-filter: blur(16px) saturate(175%);
+    box-shadow:
+      0 4px 16px -6px var(--glass-shadow-ambient),
+      inset 0 1px 0 var(--letter-specular-top);
+    font-family: var(--font-code);
+    font-size: clamp(0.66rem, 0.63rem + 0.12vw, 0.72rem);
+    letter-spacing: 0.08em;
+    line-height: 1.35;
+    transition:
+      opacity 0.24s ease,
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.2s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .letter-experience[data-state="sealed"] .envelope-trigger:hover .envelope-hint {
+    color: var(--env-ink);
+    background: var(--hint-bg-hover);
+    border-color: var(--hint-border-hover);
+    transform: translateY(-1px);
+  }
+
+  .envelope-hint__dot {
+    width: 0.38rem;
+    height: 0.38rem;
+    border-radius: 50%;
+    background: var(--letter-accent);
+    box-shadow: 0 0 8px color-mix(in oklab, var(--letter-accent) 55%, transparent);
+  }
+
+  /* =========================
+     Opening Choreography States
+     ========================= */
+  .letter-experience[data-state="unsealing"] .envelope-trigger,
+  .letter-experience[data-state="flap-open"] .envelope-trigger,
+  .letter-experience[data-state="extracting"] .envelope-trigger,
+  .letter-experience[data-state="clearing"] .envelope-trigger,
+  .letter-experience[data-state="revealing"] .envelope-trigger {
+    pointer-events: none;
+  }
+
+  .letter-experience[data-state="unsealing"] .envelope-hint,
+  .letter-experience[data-state="flap-open"] .envelope-hint,
+  .letter-experience[data-state="extracting"] .envelope-hint,
+  .letter-experience[data-state="clearing"] .envelope-hint,
+  .letter-experience[data-state="revealing"] .envelope-hint {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+
+  /* Beat 1: Optical medallion releases with a serene refraction ring */
+  .letter-experience[data-state="unsealing"] .env-seal,
+  .letter-experience[data-state="flap-open"] .env-seal,
+  .letter-experience[data-state="extracting"] .env-seal,
+  .letter-experience[data-state="clearing"] .env-seal,
+  .letter-experience[data-state="revealing"] .env-seal {
+    opacity: 0;
+    transform: translate(-50%, -56%) scale(1.16);
+  }
+
+  .letter-experience[data-state="unsealing"] .env-seal__pulse {
+    animation: seal-release-ring 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes seal-release-ring {
+    0% {
+      opacity: 0.65;
+      transform: scale(0.86);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.7);
+    }
+  }
+
+  /* Beat 2: Bottom-anchored settle keeps open flap & rising sheet clear of header and viewport edges */
+  .letter-experience[data-state="flap-open"] .envelope-lift,
+  .letter-experience[data-state="extracting"] .envelope-lift,
+  .letter-experience[data-state="clearing"] .envelope-lift,
+  .letter-experience[data-state="revealing"] .envelope-lift {
+    transform: translateY(11%) scale(0.76);
+  }
+
+  .letter-experience[data-state="flap-open"] .svg-flap-rest-shadow,
+  .letter-experience[data-state="extracting"] .svg-flap-rest-shadow,
+  .letter-experience[data-state="clearing"] .svg-flap-rest-shadow,
+  .letter-experience[data-state="revealing"] .svg-flap-rest-shadow {
+    opacity: 0;
+  }
+
+  .letter-experience[data-state="flap-open"] .env-flap,
+  .letter-experience[data-state="extracting"] .env-flap,
+  .letter-experience[data-state="clearing"] .env-flap,
+  .letter-experience[data-state="revealing"] .env-flap {
+    transform: rotateX(174deg);
+  }
+
+  .letter-experience[data-state="flap-open"] .env-sheet,
+  .letter-experience[data-state="extracting"] .env-sheet,
+  .letter-experience[data-state="clearing"] .env-sheet,
+  .letter-experience[data-state="revealing"] .env-sheet {
+    opacity: 1;
+  }
+
+  .letter-experience[data-state="flap-open"] .env-sheet__inner,
+  .letter-experience[data-state="extracting"] .env-sheet__inner,
+  .letter-experience[data-state="clearing"] .env-sheet__inner,
+  .letter-experience[data-state="revealing"] .env-sheet__inner {
+    opacity: 1;
+  }
+
+  /* Beat 3: Letter card glides out from behind the frosted glass pocket into full clarity */
+  .letter-experience[data-state="extracting"] .env-sheet,
+  .letter-experience[data-state="clearing"] .env-sheet,
+  .letter-experience[data-state="revealing"] .env-sheet {
+    transform: translateY(-68%);
+  }
+
+  /* Beat 4a: Envelope stage clears completely before the unfolded letter enters */
+  .letter-experience[data-state="clearing"] .envelope-stage {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.975);
+    pointer-events: none;
+  }
+
+  .letter-experience[data-state="revealing"] .envelope-stage {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: none;
+  }
+
+  /* =========================
+     Phase 2: Unfolded Liquid Glass Reading Sheet
+     ========================= */
+  .letter-disclosure {
+    position: relative;
+    z-index: 2;
+  }
+
+  .letter-sheet-frame {
+    position: relative;
+    max-width: 43rem;
+    margin: 0.75rem auto 0;
+    transform-origin: center top;
+  }
+
+  .letter-sheet__aura {
+    position: absolute;
+    z-index: 0;
+    top: -1.5rem;
+    right: -1.5rem;
+    left: -1.5rem;
+    height: 16rem;
+    background:
+      radial-gradient(ellipse 46% 72% at 22% 32%, var(--glass-aura-sky) 0%, transparent 72%),
+      radial-gradient(ellipse 46% 72% at 78% 26%, var(--glass-aura-iris) 0%, transparent 72%);
+    filter: blur(44px);
+    opacity: 0.68;
+    pointer-events: none;
+  }
+
+  /* Symmetric tucked bottom glass elevation lip (no asymmetric side border overhang) */
+  .letter-sheet__depth {
+    position: absolute;
+    z-index: 1;
+    right: 1.25rem;
+    bottom: -7px;
+    left: 1.25rem;
+    height: 2rem;
+    border: 1px solid var(--letter-border);
+    border-top: 0;
+    border-radius: 0 0 22px 22px;
+    background: linear-gradient(180deg, transparent 0%, var(--letter-surface-bot) 100%);
+    opacity: 0.72;
+    pointer-events: none;
+  }
+
+  .letter-sheet {
+    position: relative;
+    z-index: 2;
+    padding: clamp(1.75rem, 5vw, 3.5rem) clamp(1.35rem, 5.8vw, 4rem) clamp(1.75rem, 4.4vw, 3rem);
+    border: 1px solid var(--letter-border);
+    border-radius: 26px;
+    color: var(--letter-ink);
+    background: linear-gradient(180deg, var(--letter-surface-top) 0%, var(--letter-surface-bot) 100%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    box-shadow:
+      0 1px 2px var(--letter-shadow-ambient),
+      0 24px 56px -22px var(--letter-shadow-main),
+      inset 0 1.25px 0 var(--letter-specular-top);
+    outline: none;
+  }
+
+  .letter-experience[data-state="revealing"] .letter-sheet-frame {
+    animation: letter-unfold 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-timing-function: linear(0, 0.42 16%, 1.02 48%, 0.995 76%, 1);
+  }
+
+  .letter-experience[data-state="closing"] .letter-sheet-frame {
+    opacity: 0;
+    transform: translateY(-0.85rem) scale(0.982);
+    transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  @keyframes letter-unfold {
+    from {
+      opacity: 0;
+      transform: translateY(1rem) scale(0.986);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  /* Letterhead */
+  .letter-sheet__header {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    padding-bottom: 1.15rem;
+    margin-bottom: clamp(1.65rem, 4vw, 2.35rem);
+    border-bottom: 1px solid var(--letter-rule);
+  }
+
+  .letter-sheet__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.24rem;
+  }
+
+  .letter-sheet__kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--letter-muted);
+    font-family: var(--font-code);
+    font-size: clamp(0.65rem, 0.62rem + 0.14vw, 0.71rem);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+  }
+
+  .letter-sheet__dot {
+    width: 0.38rem;
+    height: 0.38rem;
+    border-radius: 50%;
+    background: var(--letter-accent);
+    box-shadow: 0 0 8px color-mix(in oklab, var(--letter-accent) 45%, transparent);
+  }
+
+  .letter-sheet__route {
+    color: var(--letter-ink-soft);
+    font-family: var(--font-serif);
+    font-size: clamp(0.8rem, 0.76rem + 0.14vw, 0.88rem);
+    letter-spacing: 0.03em;
+  }
+
+  /* Liquid Glass Capsule Reseal Button */
+  .letter-reseal-btn {
+    min-height: 2.2rem;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.38rem 0.94rem;
+    border: 1px solid var(--letter-pill-border);
+    border-radius: 999px;
+    color: var(--letter-ink-soft);
+    background: var(--letter-pill-bg);
+    -webkit-backdrop-filter: blur(14px) saturate(170%);
+    backdrop-filter: blur(14px) saturate(170%);
+    box-shadow:
+      0 2px 10px -4px var(--letter-shadow-main),
+      inset 0 1px 0 var(--letter-specular-top);
+    font-family: var(--font-code);
+    font-size: clamp(0.65rem, 0.62rem + 0.12vw, 0.71rem);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color 0.18s ease,
+      border-color 0.18s ease,
+      background-color 0.18s ease,
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.2s ease;
+  }
+
+  .letter-reseal-btn:hover {
+    color: var(--letter-accent);
+    border-color: color-mix(in oklab, var(--letter-accent) 48%, transparent);
+    background: color-mix(in oklab, var(--letter-accent) 9%, var(--letter-pill-bg));
+    box-shadow:
+      0 6px 16px -8px var(--letter-shadow-main),
+      inset 0 1px 0 var(--letter-specular-top);
+    transform: translateY(-1px);
+  }
+
+  .letter-reseal-btn:active {
+    transform: scale(0.97);
+  }
+
+  .letter-reseal-btn:focus-visible {
+    color: var(--letter-accent);
+    outline: 2px solid var(--letter-accent);
+    outline-offset: 2px;
+  }
+
+  /* Letter Reading Typography */
+  .letter-sheet__body {
+    position: relative;
+    z-index: 1;
+    color: var(--letter-ink);
+    font-family: var(--font-serif);
+    font-size: clamp(0.95rem, 0.92rem + 0.15vw, 1rem);
+    line-height: 2.04;
+    letter-spacing: 0.022em;
+    line-break: strict;
+  }
+
+  .letter-sheet__body :global(p) {
+    margin: 1.32em 0;
+    text-align: justify;
+    text-wrap: pretty;
+  }
+
+  /* Salutation */
+  .letter-sheet__body :global(> p:first-child) {
+    margin-top: 0;
+    margin-bottom: 1.7em;
+    color: var(--letter-ink);
+    font-size: 1.14em;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+  }
+
+  .letter-sheet__body :global(> p:nth-child(2)) {
+    margin-bottom: 1.55em;
+    color: var(--letter-ink);
+  }
+
+  /* Centered Glass Epigraph Pull-Quote (overrides global .prose blockquote) */
+  .letter-sheet__body :global(blockquote) {
+    position: relative;
+    margin: clamp(2rem, 4.4vw, 2.8rem) 0;
+    padding: 1.35rem clamp(1rem, 3.2vw, 1.85rem);
+    border: 1px solid var(--letter-quote-border);
+    border-radius: 18px;
+    background: var(--letter-quote-bg);
+    box-shadow: inset 0 1px 0 var(--letter-specular-top);
+    text-align: center;
+  }
+
+  .letter-sheet__body :global(blockquote p) {
+    margin: 0;
+    color: var(--letter-ink);
+    font-size: clamp(1.02rem, 1.72vw, 1.15rem);
+    font-weight: 700;
+    line-height: 1.68;
+    letter-spacing: 0.025em;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* Optional Closing Wish Line */
+  .letter-sheet__body[data-has-closing="true"] :global(> p:nth-last-child(2)) {
+    position: relative;
+    margin-top: 2.35em;
+    padding-top: 1.55em;
+    color: var(--letter-ink);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .letter-sheet__body[data-has-closing="true"] :global(> p:nth-last-child(2)::before) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2.4rem;
+    height: 1px;
+    background: color-mix(in oklab, var(--letter-accent) 42%, var(--letter-rule));
+    content: "";
+  }
+
+  /* Signature with miniature Liquid Glass medallion emblem */
+  .letter-sheet__body[data-has-signature="true"] :global(> p:last-child) {
+    margin-top: 1.45em;
+    margin-bottom: 0.25em;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.58rem;
+    color: var(--letter-ink);
+    font-size: 1.22em;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-align: right;
+  }
+
+  .letter-sheet__body[data-has-signature="true"] :global(> p:last-child::after) {
+    width: 1.55em;
+    height: 1.55em;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    border: 1px solid color-mix(in oklab, var(--letter-accent) 44%, var(--letter-border));
+    border-radius: 50%;
+    color: var(--letter-accent);
+    background: color-mix(in oklab, var(--letter-accent) 10%, var(--letter-pill-bg));
+    box-shadow:
+      0 3px 10px -4px var(--letter-shadow-main),
+      inset 0 1px 0 var(--letter-specular-top);
+    font-family: var(--font-serif);
+    font-size: 0.56em;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1;
+    content: "信";
+  }
+
+  /* Stationery Footer */
+  .letter-sheet__footer {
+    position: relative;
+    z-index: 1;
+    margin-top: clamp(1.85rem, 4vw, 2.55rem);
+    padding-top: 1.15rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    border-top: 1px solid var(--letter-rule);
+  }
+
+  .letter-sheet__colophon {
+    color: var(--letter-muted);
+    font-family: var(--font-code);
+    font-size: clamp(0.62rem, 0.58rem + 0.12vw, 0.68rem);
+    letter-spacing: 0.09em;
+  }
+
+  /* Fallback for browsers without backdrop-filter support */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .letter-experience {
+      --glass-back-top: rgb(246 251 255 / 94%);
+      --glass-back-mid: rgb(236 245 254 / 92%);
+      --glass-back-bot: rgb(228 240 253 / 95%);
+      --glass-pocket-hi: rgb(252 254 255 / 94%);
+      --glass-pocket-mid: rgb(240 248 255 / 92%);
+      --glass-pocket-lo: rgb(230 242 254 / 95%);
+      --glass-flap-hi: rgb(252 254 255 / 96%);
+      --glass-flap-mid: rgb(242 249 255 / 94%);
+      --glass-flap-lo: rgb(230 242 254 / 94%);
+    }
+
+    :global(:root[data-theme="dark"]) .letter-experience {
+      --glass-back-top: rgb(52 60 76 / 94%);
+      --glass-back-mid: rgb(42 48 62 / 94%);
+      --glass-back-bot: rgb(34 40 52 / 96%);
+      --glass-pocket-hi: rgb(54 62 78 / 94%);
+      --glass-pocket-mid: rgb(44 52 66 / 94%);
+      --glass-pocket-lo: rgb(36 42 54 / 96%);
+      --glass-flap-hi: rgb(62 72 90 / 96%);
+      --glass-flap-mid: rgb(48 56 72 / 94%);
+      --glass-flap-lo: rgb(38 46 60 / 96%);
+    }
+
+    .letter-sheet {
+      background: var(--letter-surface-fallback);
+    }
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 42rem) {
+    .envelope-stage {
+      padding: 1rem 0 1.85rem;
+    }
+
+    .envelope-trigger {
+      width: min(100%, 70vh);
+      width: min(100%, 70svh);
+    }
+
+    .letter-sheet {
+      padding: 1.45rem 1.2rem 1.45rem;
+      border-radius: 20px;
+    }
+
+    .letter-sheet__depth {
+      right: 1rem;
+      left: 1rem;
+      bottom: -5px;
+      border-radius: 0 0 18px 18px;
+    }
+
+    .letter-sheet__header {
+      gap: 0.6rem 0.75rem;
+    }
+
+    .letter-sheet__kicker {
+      font-size: 0.62rem;
+      letter-spacing: 0.07em;
+    }
+
+    .letter-reseal-btn {
+      min-height: 2.35rem;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.64rem;
+    }
+
+    .letter-sheet__body {
+      line-height: 1.96;
+    }
+
+    .letter-sheet__body :global(p) {
+      text-align: left;
+    }
+  }
+
+  @media (max-width: 24rem) {
+    .env-address {
+      bottom: 7%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .envelope-stage,
+    .envelope-aura,
+    .envelope-motion,
+    .envelope-lift,
+    .envelope-tilt,
+    .envelope-press,
+    .envelope-shadow,
+    .env-flap,
+    .env-sheet,
+    .env-sheet__inner,
+    .env-seal,
+    .env-seal__glint,
+    .env-optical-sheen,
+    .env-rim-specular,
+    .svg-flap-rest-shadow,
+    .envelope-hint,
+    .letter-sheet-frame {
+      transition: none !important;
+      animation: none !important;
+    }
+
+    .env-seal__glint,
+    .env-optical-sheen,
+    .env-rim-specular {
+      display: none !important;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .envelope-aura,
+    .envelope-shadow,
+    .env-optical-sheen,
+    .env-rim-specular,
+    .env-seal__glint,
+    .letter-sheet__aura,
+    .letter-sheet__depth,
+    .svg-forced-hide {
+      display: none !important;
+    }
+
+    .svg-forced-canvas {
+      fill: Canvas !important;
+    }
+
+    .svg-glass-rim-outer,
+    .svg-glass-seam,
+    .svg-glass-etch,
+    .svg-glass-etch-soft,
+    .svg-seal-ring,
+    .svg-seal-rim {
+      stroke: CanvasText !important;
+    }
+
+    .svg-seal-dot,
+    .svg-seal-glyph {
+      fill: CanvasText !important;
+    }
+
+    .envelope {
+      border: 1px solid CanvasText;
+    }
+
+    .envelope-trigger:focus-visible .envelope {
+      outline: 2px solid Highlight;
+      outline-offset: 4px;
+    }
+
+    .envelope-hint__dot,
+    .letter-sheet__dot {
+      border: 3px solid currentColor;
+      background: transparent;
+    }
+
+    .envelope-hint,
+    .letter-sheet,
+    .letter-reseal-btn,
+    .letter-sheet__body :global(blockquote) {
+      border-color: CanvasText;
+    }
+
+    .letter-reseal-btn:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
+
+  @media print {
+    .envelope-stage,
+    .letter-reseal-btn,
+    .letter-sheet__aura,
+    .letter-sheet__depth {
+      display: none !important;
+    }
+
+    .letter-disclosure[hidden] {
+      display: block !important;
+      content-visibility: visible !important;
+    }
+
+    .letter-sheet-frame {
+      max-width: none;
+      margin: 0;
+    }
+
+    .letter-sheet {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      color: #111;
+    }
+  }
+</style>
