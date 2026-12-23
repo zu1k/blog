@@ -1470,6 +1470,7 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
     font-family: var(--font-serif);
     font-size: 2.55cqw;
     line-height: 1.58;
+    text-indent: 2em;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
@@ -2086,6 +2087,10 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
     text-wrap: pretty;
   }
 
+  .letter-sheet__body :global(> p) {
+    text-indent: 2em;
+  }
+
   /* Salutation */
   .letter-sheet__body :global(> p:first-child) {
     margin-top: 0;
@@ -2095,6 +2100,7 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
     font-weight: 700;
     letter-spacing: 0.04em;
     text-align: left;
+    text-indent: 0;
   }
 
   .letter-sheet__body :global(> p:nth-child(2)) {
@@ -2133,6 +2139,7 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
     color: var(--letter-ink);
     font-weight: 600;
     text-align: left;
+    text-indent: 0;
   }
 
   .letter-sheet__body[data-has-closing="true"] :global(> p:nth-last-child(2)::before) {
@@ -2158,6 +2165,7 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
     font-weight: 700;
     letter-spacing: 0.14em;
     text-align: right;
+    text-indent: 0;
   }
 
   .letter-sheet__body[data-has-signature="true"] :global(> p:last-child::after) {
