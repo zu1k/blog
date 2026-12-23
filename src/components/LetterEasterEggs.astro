@@ -2357,7 +2357,11 @@ const eggMetaPayload = JSON.stringify(
     --mosaic-cell-d: rgb(129 140 248 / 62%);
   }
 
-  /* Mandatory scroll-chaining containment per Modern Web Guidance */
+  /* Mandatory scroll-chaining containment + background lock (zero layout shift via html scrollbar-gutter: stable) */
+  html:has(.letter-egg-dialog[open]:not([data-closing])) {
+    overflow: hidden;
+  }
+
   .letter-egg-dialog:modal {
     overscroll-behavior: contain;
   }
