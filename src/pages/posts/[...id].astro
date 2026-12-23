@@ -83,17 +83,23 @@ const hasLetterClosing = Boolean(
     toc={post.data.toc !== false}
   >
     {isLetter ? (
-      <LetterEnvelope
-        id={getPostSlug(post)}
-        dateText={formatDateISO(post.data.date)}
-        letter={post.data.letter}
-        salutationPreview={letterSalutation}
-        openingPreview={letterOpening}
-        hasSignature={hasLetterSignature}
-        hasClosing={hasLetterClosing}
-      >
-        <Content />
-      </LetterEnvelope>
+      <>
+        <LetterEnvelope
+          id={getPostSlug(post)}
+          dateText={formatDateISO(post.data.date)}
+          letter={post.data.letter}
+          salutationPreview={letterSalutation}
+          openingPreview={letterOpening}
+          hasSignature={hasLetterSignature}
+          hasClosing={hasLetterClosing}
+        >
+          <Content />
+        </LetterEnvelope>
+        <p class="letter-ai-note" data-no-select>
+          <span class="letter-ai-note__dot" aria-hidden="true"></span>
+          <span>内容由 AI 生成</span>
+        </p>
+      </>
     ) : (
       <Content />
     )}
@@ -119,6 +125,27 @@ const hasLetterClosing = Boolean(
 </BaseLayout>
 
 <style>
+  .letter-ai-note {
+    margin: -0.75rem 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    color: var(--muted);
+    font-family: var(--font-code);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+  }
+
+  .letter-ai-note__dot {
+    width: 0.32rem;
+    height: 0.32rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 65%, var(--muted));
+    opacity: 0.78;
+  }
+
   .post-nav {
     width: 60%;
     max-width: var(--page-width);
