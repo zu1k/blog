@@ -1,4 +1,6 @@
 ---
+import LetterEasterEggs, { type LetterEasterEgg } from './LetterEasterEggs.astro';
+
 export interface LetterMeta {
   from?: string;
   to?: string;
@@ -6,6 +8,7 @@ export interface LetterMeta {
   location?: string;
   postmark?: string;
   seal?: string;
+  easterEggs?: LetterEasterEgg[];
 }
 
 export interface Props {
@@ -36,6 +39,16 @@ const sealSource = letter.seal?.trim() || from || 'D';
 const sealGlyph = Array.from(sealSource).slice(0, 2).join('');
 const uid = id.replace(/[^a-zA-Z0-9_-]/g, '-');
 const disclosureId = `letter-sheet-${uid}`;
+const easterEggs = letter.easterEggs ?? [];
+const hasEasterEggs = easterEggs.length > 0;
+const surfaceEasterEggs = easterEggs.filter((egg) => egg.depth !== 'deep');
+const hasSurfaceChargeEgg = easterEggs.some((egg) => egg.tone === 'charge');
+const hasDeepRoastEgg = easterEggs.some((egg) => egg.tone === 'abyss-roast');
+const hasDeepChargeEgg = easterEggs.some((egg) => egg.tone === 'abyss-charge');
+const kickerText = `PERSONAL LETTER${postmark ? ` · ${postmark}` : ''}`;
+const colophonText = [location.toUpperCase(), postmark, `WRITTEN BY ${from.toUpperCase()}`]
+  .filter(Boolean)
+  .join(' · ');
 
 const routeParts = [`${from} → ${to}`, location].filter(Boolean);
 const routeLine = routeParts.join(' · ');
@@ -363,6 +376,11 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
                 <!-- Layer 5: Sculpted Liquid Glass Crystal Droplet Medallion (sits cleanly beneath sheen -> zero moving-layer re-blur shimmer) -->
                 <span class="env-seal" data-envelope-seal>
                   <span class="env-seal__pulse" aria-hidden="true"></span>
+                  {hasDeepChargeEgg && (
+                    <svg class="env-seal__overclock-ring" viewBox="0 0 112 112" aria-hidden="true" focusable="false">
+                      <circle cx="56" cy="56" r="52" class="env-seal__overclock-arc" />
+                    </svg>
+                  )}
                   <span class="env-seal__lens">
                     <svg class="env-seal__svg" viewBox="0 0 100 100" focusable="false">
                       <defs>
@@ -464,10 +482,26 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
       <div class="letter-sheet" data-letter-sheet tabindex="-1">
         <header class="letter-sheet__header">
           <div class="letter-sheet__meta">
-            <span class="letter-sheet__kicker">
-              <span class="letter-sheet__dot" aria-hidden="true"></span>
-              PERSONAL LETTER{postmark ? ` · ${postmark}` : ''}
-            </span>
+            {hasSurfaceChargeEgg ? (
+              <button
+                type="button"
+                class="letter-sheet__kicker letter-sheet__kicker--charge"
+                data-egg-charge-trigger
+                aria-label={`${kickerText}（长按或按回车充能）`}
+              >
+                <span class="letter-sheet__dot" aria-hidden="true">
+                  <svg class="letter-sheet__charge-ring" viewBox="0 0 20 20" focusable="false">
+                    <circle cx="10" cy="10" r="8" class="letter-sheet__charge-arc" />
+                  </svg>
+                </span>
+                <span>{kickerText}</span>
+              </button>
+            ) : (
+              <span class="letter-sheet__kicker">
+                <span class="letter-sheet__dot" aria-hidden="true"></span>
+                {kickerText}
+              </span>
+            )}
             <span class="letter-sheet__route">{routeLine}</span>
           </div>
 
@@ -483,6 +517,7 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
             </svg>
             <span>合上信封</span>
           </button>
+          {hasSurfaceChargeEgg && <span class="letter-sheet__charge-bar" aria-hidden="true"></span>}
         </header>
 
         <div
@@ -494,9 +529,37 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
         </div>
 
         <footer class="letter-sheet__footer">
-          <span class="letter-sheet__colophon">
-            {[location.toUpperCase(), postmark, `WRITTEN BY ${from.toUpperCase()}`].filter(Boolean).join(' · ')}
-          </span>
+          <div class="letter-sheet__colophon-group">
+            {hasDeepRoastEgg ? (
+              <button
+                type="button"
+                class="letter-sheet__colophon letter-sheet__colophon--secret"
+                data-egg-colophon-trigger
+              >
+                {colophonText}
+              </button>
+            ) : (
+              <span class="letter-sheet__colophon">
+                {colophonText}
+              </span>
+            )}
+            {surfaceEasterEggs.length > 0 && (
+              <div class="letter-egg-dots" data-egg-dots role="group" aria-label="隐藏线索">
+                {surfaceEasterEggs.map((egg) => (
+                  <button
+                    type="button"
+                    class="letter-egg-dot-btn"
+                    data-egg-dot={egg.id}
+                    data-tone={egg.tone}
+                    data-unlocked="false"
+                    aria-label="查看隐藏线索"
+                  >
+                    <span class="letter-egg-dot-btn__bead" aria-hidden="true"></span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <button
             type="button"
             class="letter-reseal-btn"
@@ -514,13 +577,30 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
       </div>
     </div>
   </div>
+
+  {hasEasterEggs && (
+    <LetterEasterEggs
+      uid={uid}
+      postId={id}
+      eggs={easterEggs}
+      from={from}
+      to={to}
+      postmark={postmark}
+    />
+  )}
 </section>
 
 <noscript>
   <style>
     [data-letter-experience] [data-envelope-stage],
-    [data-letter-experience] [data-letter-close] {
+    [data-letter-experience] [data-letter-close],
+    [data-letter-experience] [data-egg-dots] {
       display: none !important;
+    }
+    [data-letter-experience] [data-egg-charge-trigger],
+    [data-letter-experience] [data-egg-colophon-trigger] {
+      cursor: default !important;
+      pointer-events: none !important;
     }
     [data-letter-experience] [data-letter-disclosure] {
       display: block !important;
@@ -854,8 +934,15 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
 
     closeButtons.forEach((button) => {
       button.addEventListener('click', () => {
+        root.dispatchEvent(new CustomEvent('letter:closed'));
         closeLetter(button.dataset.scrollTop === 'true');
       });
+    });
+
+    root.addEventListener('letter:open-immediate', () => {
+      if (state !== 'open') {
+        openImmediately(false);
+      }
     });
 
     // Native Find-in-page (Cmd+F) & text-fragment deep-link support.
@@ -1264,6 +1351,9 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
     background: transparent;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   .envelope-trigger:focus-visible {
@@ -2079,6 +2169,7 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
     line-height: 2.04;
     letter-spacing: 0.022em;
     line-break: strict;
+    overflow-wrap: break-word;
   }
 
   .letter-sheet__body :global(p) {
@@ -2168,7 +2259,7 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
     text-indent: 0;
   }
 
-  .letter-sheet__body[data-has-signature="true"] :global(> p:last-child::after) {
+  .letter-sheet__body[data-has-signature="true"]:not([data-seal-mounted="true"]) :global(> p:last-child::after) {
     width: 1.55em;
     height: 1.55em;
     display: inline-grid;
@@ -2252,20 +2343,24 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
       width: min(100%, 70svh);
     }
 
-    .letter-sheet {
-      padding: 1.45rem 1.2rem 1.45rem;
-      border-radius: 20px;
+    .letter-sheet__aura {
+      right: 0;
+      left: 0;
     }
 
-    .letter-sheet__depth {
-      right: 1rem;
-      left: 1rem;
-      bottom: -5px;
-      border-radius: 0 0 18px 18px;
+    .letter-sheet {
+      padding: 1.75rem 1.65rem 1.85rem;
+      border-radius: 22px;
     }
 
     .letter-sheet__header {
-      gap: 0.6rem 0.75rem;
+      gap: 0.55rem 0.75rem;
+      padding-bottom: 0.95rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .letter-sheet__header .letter-reseal-btn {
+      margin-inline-start: auto;
     }
 
     .letter-sheet__kicker {
@@ -2280,17 +2375,117 @@ const envelopeMetaLine = [`FROM ${from.toUpperCase()}`, location.toUpperCase(), 
     }
 
     .letter-sheet__body {
-      line-height: 1.96;
+      font-size: 0.96rem;
+      line-height: 1.88;
+      letter-spacing: 0.012em;
+      line-break: normal;
     }
 
     .letter-sheet__body :global(p) {
-      text-align: left;
+      margin: 1.12em 0;
+    }
+
+    .letter-sheet__body :global(> p:first-child) {
+      margin-bottom: 1.35em;
+    }
+
+    .letter-sheet__body :global(> p:nth-child(2)) {
+      margin-bottom: 1.28em;
+    }
+
+    .letter-sheet__body :global(blockquote) {
+      margin: 1.65rem 0;
+      padding: 1.1rem 1rem;
+      border-radius: 15px;
+    }
+
+    .letter-sheet__body[data-has-closing="true"] :global(> p:nth-last-child(2)) {
+      margin-top: 1.85em;
+      padding-top: 1.15em;
+    }
+
+    .letter-sheet__body[data-has-signature="true"] :global(> p:last-child) {
+      margin-top: 1.15em;
+      font-size: 1.15em;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .letter-sheet-frame {
+      margin-inline: -0.5rem;
+    }
+
+    .letter-sheet {
+      padding: 1.35rem 1rem 1.45rem;
+      border-radius: 18px;
+    }
+
+    .letter-sheet__depth {
+      right: 0.9rem;
+      left: 0.9rem;
+      bottom: -5px;
+      border-radius: 0 0 16px 16px;
+    }
+
+    .letter-sheet__footer {
+      margin-top: 1.6rem;
+      padding-top: 1rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.65rem 0.75rem;
+    }
+
+    .letter-sheet__colophon-group {
+      display: contents;
+    }
+
+    .letter-sheet__colophon {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+
+    .letter-sheet__footer .letter-egg-dots {
+      grid-column: 1;
+      justify-self: start;
+    }
+
+    .letter-sheet__footer .letter-reseal-btn {
+      grid-column: 2;
+      justify-self: end;
     }
   }
 
   @media (max-width: 24rem) {
     .env-address {
       bottom: 7%;
+    }
+
+    .letter-sheet {
+      padding: 1.2rem 0.875rem 1.35rem;
+    }
+
+    .letter-sheet__header {
+      gap: 0.45rem 0.5rem;
+      padding-bottom: 0.85rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .letter-sheet__kicker {
+      font-size: 0.58rem;
+      letter-spacing: 0.04em;
+    }
+
+    .letter-sheet__header .letter-reseal-btn {
+      padding: 0.34rem 0.64rem;
+      font-size: 0.6rem;
+      gap: 0.32rem;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .letter-reseal-btn {
+      min-height: 2.5rem;
     }
   }
 

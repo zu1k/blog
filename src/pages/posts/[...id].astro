@@ -181,9 +181,14 @@ const hasLetterClosing = Boolean(
     .post-nav { width: 80%; }
   }
 
-  @media (max-width: 38rem) {
+  @media (max-width: 42rem) {
     .post-nav {
       width: calc(100% - 2rem);
+    }
+  }
+
+  @media (max-width: 38rem) {
+    .post-nav {
       grid-template-columns: 1fr;
       gap: 0.65rem;
     }

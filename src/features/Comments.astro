@@ -39,7 +39,6 @@ const { title } = Astro.props;
       inputPosition: 'top',
       theme: currentGiscusTheme(),
       lang: 'zh-CN',
-      loading: 'lazy',
     };
 
     Object.entries(settings).forEach(([key, value]) => {
@@ -97,6 +96,7 @@ const { title } = Astro.props;
     margin: 4rem auto 0;
     padding-top: 1rem;
     border-top: 1px dashed var(--border);
+    min-width: 0;
   }
 
   .comments__heading {
@@ -113,6 +113,26 @@ const { title } = Astro.props;
     margin: 0.55rem 0 0;
     color: var(--secondary);
     font-size: 0.85rem;
+  }
+
+  .comments__mount {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .comments__mount :global(.giscus) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .comments__mount :global(iframe.giscus-frame) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-height: 150px;
+    border: 0;
+    color-scheme: light dark;
   }
 
   @media (max-width: 68rem) {

@@ -1,0 +1,23 @@
+---
+import { parseEggInline, type EggInlineToken } from '../lib/eggRichText';
+
+export interface Props {
+  text?: string;
+  tokens?: EggInlineToken[];
+}
+
+const { text = '', tokens } = Astro.props;
+const resolvedTokens = tokens ?? parseEggInline(text);
+---
+{resolvedTokens.map((token) => {
+  if (token.type === 'text') {
+    return token.value;
+  }
+  if (token.type === 'strong') {
+    return <strong><Astro.self tokens={token.children} /></strong>;
+  }
+  if (token.type === 'code') {
+    return <code class="letter-egg-code"><Astro.self tokens={token.children} /></code>;
+  }
+  return <span class="letter-egg-mosaic-word"><span class="letter-egg-mosaic" title="已打码" data-redacted="true"><span class="letter-egg-mosaic__text">{token.text}</span></span>{token.suffix && <span class="letter-egg-mosaic-suffix">{token.suffix}</span>}</span>;
+})}

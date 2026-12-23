@@ -419,6 +419,7 @@ const isCurrent = (href: string) => href === '/' ? normalizedPath === '/' : norm
 
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented) return;
+    if (document.querySelector('dialog[open]')) return;
     if (event.key === 'Escape') {
       let handled = false;
       if (search?.classList.contains('is-open')) {

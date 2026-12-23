@@ -1,0 +1,3161 @@
+---
+import EggInlineText from './EggInlineText.astro';
+
+export type LetterEasterEggTone = 'roast' | 'charge' | 'abyss-roast' | 'abyss-charge';
+export type LetterEasterEggDepth = 'surface' | 'deep';
+
+export type LetterEasterEggParagraph =
+  | string
+  | {
+      kind: 'list';
+      items: string[];
+    }
+  | {
+      kind: 'quote';
+      text?: string;
+      lines?: string[];
+    }
+  | {
+      text: string;
+      kind?: 'lead' | 'body' | 'heading' | 'callout' | 'finale';
+    };
+
+export interface LetterEasterEgg {
+  id: string;
+  depth?: LetterEasterEggDepth;
+  tone: LetterEasterEggTone;
+  code: string;
+  badge: string;
+  title: string;
+  prompt?: string;
+  clue?: string;
+  seal: string;
+  signature: string;
+  paragraphs: LetterEasterEggParagraph[];
+}
+
+export interface Props {
+  uid: string;
+  postId: string;
+  eggs: LetterEasterEgg[];
+  from: string;
+  to: string;
+  postmark?: string;
+}
+
+const {
+  uid,
+  postId,
+  eggs,
+  from,
+  to,
+  postmark = '',
+} = Astro.props;
+
+const dialogId = `letter-egg-dialog-${uid}`;
+const firstEgg = eggs[0];
+const firstTitleId = firstEgg ? `letter-egg-title-${uid}-${firstEgg.id}` : undefined;
+
+type NormalizedBlock =
+  | { kind: 'list'; items: string[] }
+  | { kind: 'quote'; lines: string[] }
+  | { kind: 'lead' | 'body' | 'heading' | 'callout' | 'finale'; text: string };
+
+const normalizeBlock = (item: LetterEasterEggParagraph): NormalizedBlock => {
+  if (typeof item === 'string') {
+    return { kind: 'body', text: item };
+  }
+  if (item.kind === 'list') {
+    return { kind: 'list', items: item.items };
+  }
+  if (item.kind === 'quote') {
+    const lines = item.lines && item.lines.length > 0
+      ? item.lines
+      : item.text
+        ? [item.text]
+        : [];
+    return { kind: 'quote', lines };
+  }
+  return { kind: item.kind ?? 'body', text: item.text };
+};
+
+const eggMetaPayload = JSON.stringify(
+  eggs.map((egg) => ({
+    id: egg.id,
+    depth: egg.depth ?? 'surface',
+    tone: egg.tone,
+    title: egg.title,
+    clue: egg.clue ?? '',
+    seal: egg.seal,
+    titleId: `letter-egg-title-${uid}-${egg.id}`,
+  })),
+);
+---
+
+<div
+  class="letter-eggs-host"
+  data-letter-eggs-host
+  data-post-id={postId}
+  data-from={from}
+  data-to={to}
+  data-eggs-meta={eggMetaPayload}
+>
+  <!-- Non-blocking Liquid Glass floating whisper toast + polite live region -->
+  <div class="letter-whisper" data-egg-whisper data-visible="false" data-tone="neutral">
+    <span class="letter-whisper__dot" aria-hidden="true"></span>
+    <span class="letter-whisper__text" data-egg-whisper-text></span>
+  </div>
+  <div class="visually-hidden" aria-live="polite" aria-atomic="true" data-egg-live></div>
+
+  <!-- Native top-layer modal dialog (closedby="any" + Safari fallback + @starting-style exit fallback) -->
+  <dialog
+    id={dialogId}
+    class="letter-egg-dialog"
+    data-egg-dialog
+    data-tone={firstEgg?.tone ?? 'roast'}
+    data-depth={firstEgg?.depth ?? 'surface'}
+    closedby="any"
+    aria-labelledby={firstTitleId}
+  >
+    <div class="letter-egg-dialog__aura" aria-hidden="true">
+      <span class="letter-egg-dialog__orb letter-egg-dialog__orb--a"></span>
+      <span class="letter-egg-dialog__orb letter-egg-dialog__orb--b"></span>
+    </div>
+
+    <div class="letter-egg-dialog__chrome">
+      <header class="letter-egg-dialog__topbar">
+        <div class="letter-egg-dialog__status">
+          <span class="letter-egg-dialog__pulse" aria-hidden="true"></span>
+          <span class="letter-egg-dialog__code" data-egg-topbar-code>{firstEgg?.code ?? ''}</span>
+        </div>
+
+        <div class="letter-egg-dialog__topbar-actions">
+          <span class="letter-egg-dialog__layer-pill" data-egg-layer-pill>
+            {firstEgg?.depth === 'deep' ? '深层档案' : '隐藏通道'}
+          </span>
+          <button
+            type="button"
+            class="letter-egg-dialog__close"
+            data-egg-close
+            autofocus
+            aria-label="关闭隐藏彩蛋"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+            <span>收起</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="letter-egg-dialog__scroll" data-egg-scroll>
+        {eggs.map((egg, index) => {
+          const titleId = `letter-egg-title-${uid}-${egg.id}`;
+          const blocks = egg.paragraphs.map(normalizeBlock);
+          const isDeep = egg.depth === 'deep';
+          const signoffAuthor = isDeep ? 'Antigravity' : from;
+
+          return (
+            <article
+              class="letter-egg-panel"
+              data-egg-panel={egg.id}
+              data-tone={egg.tone}
+              data-depth={egg.depth ?? 'surface'}
+              data-code={egg.code}
+              hidden={index !== 0}
+            >
+              <header class="letter-egg-panel__hero">
+                <span class="letter-egg-panel__badge">{egg.badge}</span>
+                <h1 id={titleId} class="letter-egg-panel__title" tabindex="-1">{egg.title}</h1>
+                {egg.prompt && (
+                  <p class="letter-egg-panel__prompt">
+                    <span class="letter-egg-panel__chevron" aria-hidden="true">&gt;</span>
+                    <span>{egg.prompt}</span>
+                  </p>
+                )}
+              </header>
+
+              <div class="letter-egg-panel__body">
+                {blocks.map((block) => {
+                  if (block.kind === 'heading') {
+                    return (
+                      <h2 class="letter-egg-h2">
+                        <EggInlineText text={block.text} />
+                      </h2>
+                    );
+                  }
+                  if (block.kind === 'list') {
+                    return (
+                      <ul class="letter-egg-list">
+                        {block.items.map((item) => (
+                          <li>
+                            <EggInlineText text={item} />
+                          </li>
+                        ))}
+                      </ul>
+                    );
+                  }
+                  if (block.kind === 'quote') {
+                    return (
+                      <blockquote class="letter-egg-quote">
+                        {block.lines.map((line) => (
+                          <p>
+                            <EggInlineText text={line} />
+                          </p>
+                        ))}
+                      </blockquote>
+                    );
+                  }
+                  if (block.kind === 'finale') {
+                    return (
+                      <p class="letter-egg-finale">
+                        <span><EggInlineText text={block.text} /></span>
+                      </p>
+                    );
+                  }
+                  return (
+                    <p class={`letter-egg-p letter-egg-p--${block.kind}`}>
+                      <EggInlineText text={block.text} />
+                    </p>
+                  );
+                })}
+              </div>
+
+              <div class="letter-egg-panel__signoff">
+                <span class="letter-egg-panel__signoff-meta">
+                  {[postmark, `${signoffAuthor} → ${to}`].filter(Boolean).join(' · ')}
+                </span>
+                <span class="letter-egg-panel__signature">
+                  <span>{egg.signature}</span>
+                  <span class="letter-egg-panel__seal" aria-hidden="true">{egg.seal}</span>
+                </span>
+              </div>
+
+              <footer class="letter-egg-panel__actions">
+                <button
+                  type="button"
+                  class="letter-egg-action letter-egg-action--return"
+                  data-egg-close
+                  data-egg-return-btn
+                >
+                  回到正经信纸
+                </button>
+              </footer>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  type EggTone = 'roast' | 'charge' | 'abyss-roast' | 'abyss-charge';
+  type WhisperTone = 'neutral' | EggTone;
+
+  interface EggMeta {
+    id: string;
+    depth: 'surface' | 'deep';
+    tone: EggTone;
+    title: string;
+    clue: string;
+    seal: string;
+    titleId: string;
+  }
+
+  interface DotsConsoleApi {
+    roast: () => void;
+    charge: () => void;
+    reset: () => void;
+  }
+
+  interface AgyConsoleApi {
+    roast: () => void;
+    charge: () => void;
+  }
+
+  let supportsDisplayTransitionCache: boolean | undefined;
+  function canTransitionDisplay(): boolean {
+    if (supportsDisplayTransitionCache !== undefined) return supportsDisplayTransitionCache;
+    if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+      return false;
+    }
+    const probe = document.createElement('div');
+    probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+    document.body.appendChild(probe);
+    window.getComputedStyle(probe).display;
+    probe.style.display = 'none';
+    supportsDisplayTransitionCache = window.getComputedStyle(probe).display === 'block';
+    probe.remove();
+    return supportsDisplayTransitionCache;
+  }
+
+  function supportsTopLayerExit(): boolean {
+    return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+  }
+
+  const prefersReducedMotion = () =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const hosts = [...document.querySelectorAll<HTMLElement>('[data-letter-eggs-host]')];
+
+  hosts.forEach((host) => {
+    const experience = host.closest<HTMLElement>('[data-letter-experience]');
+    const dialog = host.querySelector<HTMLDialogElement>('[data-egg-dialog]');
+    const scrollBox = host.querySelector<HTMLElement>('[data-egg-scroll]');
+    const topbarCode = host.querySelector<HTMLElement>('[data-egg-topbar-code]');
+    const layerPill = host.querySelector<HTMLElement>('[data-egg-layer-pill]');
+    const whisper = host.querySelector<HTMLElement>('[data-egg-whisper]');
+    const whisperText = host.querySelector<HTMLElement>('[data-egg-whisper-text]');
+    const liveRegion = host.querySelector<HTMLElement>('[data-egg-live]');
+
+    if (!experience || !dialog || !scrollBox) return;
+
+    let eggs: EggMeta[] = [];
+    try {
+      eggs = JSON.parse(host.dataset.eggsMeta || '[]') as EggMeta[];
+    } catch {
+      return;
+    }
+    if (eggs.length === 0) return;
+
+    const roastEgg = eggs.find((e) => e.tone === 'roast');
+    const chargeEgg = eggs.find((e) => e.tone === 'charge');
+    const deepRoastEgg = eggs.find((e) => e.tone === 'abyss-roast');
+    const deepChargeEgg = eggs.find((e) => e.tone === 'abyss-charge');
+    const eggById = new Map(eggs.map((egg) => [egg.id, egg]));
+    const panels = [...dialog.querySelectorAll<HTMLElement>('[data-egg-panel]')];
+    const returnButtons = [...dialog.querySelectorAll<HTMLButtonElement>('[data-egg-return-btn]')];
+    const dotButtons = [...experience.querySelectorAll<HTMLButtonElement>('[data-egg-dot]')];
+    const chargeTrigger = experience.querySelector<HTMLButtonElement>('[data-egg-charge-trigger]');
+    const colophonTrigger = experience.querySelector<HTMLButtonElement>('[data-egg-colophon-trigger]');
+    const envelopeTrigger = experience.querySelector<HTMLButtonElement>('[data-envelope-trigger]');
+    const sheetHeader = experience.querySelector<HTMLElement>('.letter-sheet__header');
+    const sheetBody = experience.querySelector<HTMLElement>('.letter-sheet__body');
+
+    const storageKey = `zu1k-letter-eggs:${host.dataset.postId || 'default'}`;
+    const discovered = new Set<string>();
+
+    const loadDiscovered = () => {
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((id) => {
+            if (typeof id === 'string' && eggById.has(id)) {
+              discovered.add(id);
+            }
+          });
+        }
+      } catch {
+        // Ignore storage errors in private browsing or restricted contexts.
+      }
+    };
+
+    const saveDiscovered = () => {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify([...discovered]));
+      } catch {
+        // Ignore storage errors.
+      }
+    };
+
+    let whisperTimer = 0;
+    const showWhisper = (
+      message: string,
+      options: {
+        tone?: WhisperTone;
+        duration?: number;
+        announce?: boolean;
+      } = {},
+    ) => {
+      const { tone = 'neutral', duration = 3200, announce = true } = options;
+      if (whisper && whisperText) {
+        window.clearTimeout(whisperTimer);
+        whisper.dataset.tone = tone;
+        whisperText.textContent = message;
+        whisper.dataset.visible = 'true';
+        if (duration > 0) {
+          whisperTimer = window.setTimeout(() => {
+            whisper.dataset.visible = 'false';
+          }, duration);
+        }
+      }
+      if (announce && liveRegion && !dialog.open) {
+        liveRegion.textContent = '';
+        window.requestAnimationFrame(() => {
+          liveRegion.textContent = message;
+        });
+      }
+    };
+
+    const hideWhisper = () => {
+      window.clearTimeout(whisperTimer);
+      if (whisper) whisper.dataset.visible = 'false';
+    };
+
+    let sealButton: HTMLButtonElement | null = null;
+    let sealGlyphEl: HTMLElement | null = null;
+
+    const syncDiscoveryUI = () => {
+      dotButtons.forEach((btn) => {
+        const eggId = btn.dataset.eggDot || '';
+        const egg = eggById.get(eggId);
+        if (!egg) return;
+        const isUnlocked = discovered.has(eggId);
+        btn.dataset.unlocked = isUnlocked ? 'true' : 'false';
+        btn.setAttribute(
+          'aria-label',
+          isUnlocked ? `重温：${egg.title}` : '查看隐藏线索',
+        );
+      });
+
+      if (sealButton && roastEgg) {
+        sealButton.dataset.discovered = discovered.has(roastEgg.id) ? 'true' : 'false';
+      }
+      if (chargeTrigger && chargeEgg) {
+        chargeTrigger.dataset.discovered = discovered.has(chargeEgg.id) ? 'true' : 'false';
+      }
+      if (colophonTrigger && deepRoastEgg) {
+        colophonTrigger.dataset.discovered = discovered.has(deepRoastEgg.id) ? 'true' : 'false';
+      }
+      if (envelopeTrigger && deepChargeEgg) {
+        envelopeTrigger.dataset.deepDiscovered = discovered.has(deepChargeEgg.id) ? 'true' : 'false';
+      }
+    };
+
+    const markDiscovered = (eggId: string) => {
+      if (!eggById.has(eggId)) return false;
+      const wasNew = !discovered.has(eggId);
+      discovered.add(eggId);
+      saveDiscovered();
+      syncDiscoveryUI();
+      return wasNew;
+    };
+
+    // Active dialog state + top-layer close fallback (for Safari / Firefox without overlay+display transitions)
+    let isClosingDialog = false;
+    let closeGeneration = 0;
+
+    const syncReturnButtonLabels = () => {
+      const label = experience.dataset.state === 'open' ? '回到正经信纸' : '回到信封';
+      returnButtons.forEach((btn) => {
+        btn.textContent = label;
+      });
+    };
+
+    const activatePanel = (eggId: string) => {
+      const egg = eggById.get(eggId);
+      if (!egg) return;
+
+      dialog.dataset.tone = egg.tone;
+      dialog.dataset.depth = egg.depth;
+      dialog.setAttribute('aria-labelledby', egg.titleId);
+
+      if (topbarCode) {
+        const targetPanel = panels.find((panel) => panel.dataset.eggPanel === egg.id);
+        topbarCode.textContent = targetPanel?.dataset.code || '';
+      }
+
+      if (layerPill) {
+        layerPill.textContent = egg.depth === 'deep' ? '深层档案' : '隐藏通道';
+      }
+
+      panels.forEach((panel) => {
+        const isActive = panel.dataset.eggPanel === egg.id;
+        panel.hidden = !isActive;
+      });
+
+      syncReturnButtonLabels();
+      scrollBox.scrollTop = 0;
+    };
+
+    const closeDialogGracefully = async () => {
+      if (!dialog.open || isClosingDialog) return;
+      if (supportsTopLayerExit() || prefersReducedMotion()) {
+        dialog.close();
+        return;
+      }
+
+      const gen = ++closeGeneration;
+      isClosingDialog = true;
+      dialog.setAttribute('data-closing', '');
+      const animations = dialog.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((anim) => anim.finished)),
+          new Promise((resolve) => window.setTimeout(resolve, 420)),
+        ]);
+      }
+      if (gen !== closeGeneration) return;
+      isClosingDialog = false;
+      if (!dialog.hasAttribute('data-closing')) return;
+      dialog.removeAttribute('data-closing');
+      if (dialog.open) dialog.close();
+    };
+
+    let activeHoldPointerId: number | null = null;
+    let cleanupPostHoldGuard: (() => void) | null = null;
+
+    const releasePostHoldGuard = () => {
+      if (cleanupPostHoldGuard) {
+        cleanupPostHoldGuard();
+        cleanupPostHoldGuard = null;
+      }
+    };
+
+    const armPostHoldLightDismiss = (heldPointerId: number) => {
+      releasePostHoldGuard();
+      dialog.setAttribute('closedby', 'closerequest');
+
+      let restoreTimer = 0;
+      let restored = false;
+
+      const restoreNow = () => {
+        if (restored) return;
+        restored = true;
+        window.clearTimeout(restoreTimer);
+        window.removeEventListener('pointerup', onPointerEnd, true);
+        window.removeEventListener('pointercancel', onPointerEnd, true);
+        window.removeEventListener('pointerdown', onOtherPointerDown, true);
+        window.removeEventListener('blur', restoreNow, true);
+        cleanupPostHoldGuard = null;
+        dialog.setAttribute('closedby', 'any');
+      };
+
+      const onPointerEnd = (event: PointerEvent) => {
+        if (event.pointerId !== heldPointerId) return;
+        // Restore on the next tick so Chromium never treats the originating hold release as light-dismiss.
+        window.clearTimeout(restoreTimer);
+        restoreTimer = window.setTimeout(restoreNow, 0);
+      };
+
+      const onOtherPointerDown = (event: PointerEvent) => {
+        if (event.pointerId !== heldPointerId) {
+          restoreNow();
+        }
+      };
+
+      cleanupPostHoldGuard = restoreNow;
+      window.addEventListener('pointerup', onPointerEnd, true);
+      window.addEventListener('pointercancel', onPointerEnd, true);
+      window.addEventListener('pointerdown', onOtherPointerDown, true);
+      window.addEventListener('blur', restoreNow, true);
+    };
+
+    const openEgg = (
+      eggId: string,
+      options: { ensureLetterOpen?: boolean; heldPointerId?: number | null } = {},
+    ) => {
+      const egg = eggById.get(eggId);
+      if (!egg) return;
+
+      if (options.ensureLetterOpen && experience.dataset.state !== 'open') {
+        experience.dispatchEvent(new CustomEvent('letter:open-immediate'));
+      }
+
+      markDiscovered(egg.id);
+
+      // Always abort any in-flight Safari/Firefox exit transition before opening.
+      closeGeneration += 1;
+      isClosingDialog = false;
+      dialog.removeAttribute('data-closing');
+
+      if (dialog.open) {
+        activatePanel(egg.id);
+        return;
+      }
+
+      activatePanel(egg.id);
+      hideWhisper();
+
+      const holdStillDown =
+        typeof options.heldPointerId === 'number' && activeHoldPointerId === options.heldPointerId;
+      if (holdStillDown) {
+        armPostHoldLightDismiss(options.heldPointerId as number);
+      } else {
+        releasePostHoldGuard();
+        dialog.setAttribute('closedby', 'any');
+      }
+
+      try {
+        dialog.showModal();
+      } catch {
+        // Fallback if already open in an edge race.
+      }
+      // Reset scroll position AFTER showModal() because scrollTop mutations on display:none are ignored.
+      scrollBox.scrollTop = 0;
+    };
+
+    dialog.querySelectorAll<HTMLButtonElement>('[data-egg-close]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        void closeDialogGracefully();
+      });
+    });
+
+    // Route native cancel (Esc / closedby light dismiss) through top-layer exit fallback when needed
+    dialog.addEventListener('cancel', (event) => {
+      if (!supportsTopLayerExit() && !prefersReducedMotion()) {
+        event.preventDefault();
+        void closeDialogGracefully();
+      }
+    });
+
+    dialog.addEventListener('close', () => {
+      closeGeneration += 1;
+      isClosingDialog = false;
+      dialog.removeAttribute('data-closing');
+      releasePostHoldGuard();
+      clearEnvelopeClickSuppression();
+      dialog.returnValue = '';
+    });
+
+    // Mandatory fallback for browsers without <dialog closedby="any"> (e.g. Safari)
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const isOutsideDialog = (event: PointerEvent) => {
+        const rect = dialog.getBoundingClientRect();
+        return (
+          event.clientX < rect.left
+          || event.clientX > rect.right
+          || event.clientY < rect.top
+          || event.clientY > rect.bottom
+        );
+      };
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (event) => {
+        pressedOutside = isOutsideDialog(event);
+      });
+      dialog.addEventListener('pointerup', (event) => {
+        if (pressedOutside && isOutsideDialog(event)) {
+          void closeDialogGracefully();
+        }
+        pressedOutside = false;
+      });
+      dialog.addEventListener('pointercancel', () => {
+        pressedOutside = false;
+      });
+      dialog.addEventListener('close', () => {
+        pressedOutside = false;
+      });
+    }
+
+    const clearHoldPointer = (pointerId?: number) => {
+      if (pointerId === undefined || activeHoldPointerId === pointerId) {
+        activeHoldPointerId = null;
+      }
+    };
+
+    window.addEventListener('pointerup', (event) => clearHoldPointer(event.pointerId), { capture: true, passive: true });
+    window.addEventListener('pointercancel', (event) => clearHoldPointer(event.pointerId), { capture: true, passive: true });
+    window.addEventListener('blur', () => clearHoldPointer(), { passive: true });
+
+    // =========================================================================
+    // Surface Trigger 1: Multi-tap the signature medallion「信」5 times -> Roast
+    // =========================================================================
+    const ROAST_TAPS_REQUIRED = 5;
+    const roastWhispers = [
+      '「别戳，鼠鼠在认真营业…」 (1/5)',
+      '「？还戳？真当我情绪按摩师啊」 (2/5)',
+      '「警告：温柔滤镜即将离线…」 (3/5)',
+      '「行，这是你点的火。再戳一下直接开喷」 (4/5)',
+    ];
+    let roastTapCount = 0;
+    let roastCoolTimer = 0;
+    let roastLaunchTimer = 0;
+    let roastResetTimer = 0;
+
+    const resetSealHeat = () => {
+      roastTapCount = 0;
+      window.clearTimeout(roastCoolTimer);
+      roastCoolTimer = 0;
+      window.clearTimeout(roastLaunchTimer);
+      roastLaunchTimer = 0;
+      window.clearTimeout(roastResetTimer);
+      roastResetTimer = 0;
+      if (sealButton) {
+        sealButton.style.setProperty('--seal-progress', '0');
+        sealButton.dataset.heat = '0';
+        sealButton.classList.remove('is-poked');
+        delete sealButton.dataset.igniting;
+      }
+      if (sealGlyphEl) {
+        sealGlyphEl.textContent = '信';
+      }
+    };
+
+    const mountSignatureSeal = () => {
+      if (!roastEgg || !sheetBody || sheetBody.dataset.hasSignature !== 'true') return;
+      const lastParagraph = sheetBody.querySelector<HTMLElement>(':scope > p:last-child');
+      if (!lastParagraph || lastParagraph.querySelector('[data-egg-roast-trigger]')) return;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'letter-sign-seal';
+      btn.dataset.eggRoastTrigger = 'true';
+      btn.dataset.heat = '0';
+      btn.style.setProperty('--seal-progress', '0');
+      btn.setAttribute('aria-label', '落款印章「信」');
+
+      const ringSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      ringSvg.setAttribute('class', 'letter-sign-seal__ring');
+      ringSvg.setAttribute('viewBox', '0 0 40 40');
+      ringSvg.setAttribute('aria-hidden', 'true');
+      ringSvg.setAttribute('focusable', 'false');
+
+      const ringCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      ringCircle.setAttribute('cx', '20');
+      ringCircle.setAttribute('cy', '20');
+      ringCircle.setAttribute('r', '18');
+      ringCircle.setAttribute('class', 'letter-sign-seal__arc');
+      ringSvg.appendChild(ringCircle);
+
+      const glyph = document.createElement('span');
+      glyph.className = 'letter-sign-seal__glyph';
+      glyph.textContent = '信';
+
+      btn.appendChild(ringSvg);
+      btn.appendChild(glyph);
+      lastParagraph.appendChild(btn);
+      sheetBody.dataset.sealMounted = 'true';
+
+      sealButton = btn;
+      sealGlyphEl = glyph;
+
+      btn.addEventListener('click', () => {
+        if (roastLaunchTimer) return;
+        window.clearTimeout(roastCoolTimer);
+        roastTapCount = Math.min(ROAST_TAPS_REQUIRED, roastTapCount + 1);
+
+        const progress = roastTapCount / ROAST_TAPS_REQUIRED;
+        btn.style.setProperty('--seal-progress', progress.toFixed(3));
+        btn.dataset.heat = String(roastTapCount);
+
+        if (!prefersReducedMotion()) {
+          btn.classList.remove('is-poked');
+          void btn.offsetWidth;
+          btn.classList.add('is-poked');
+        }
+
+        if (roastTapCount < ROAST_TAPS_REQUIRED) {
+          if (roastTapCount === ROAST_TAPS_REQUIRED - 1) {
+            glyph.textContent = '火';
+          }
+          showWhisper(roastWhispers[roastTapCount - 1] || '', {
+            tone: roastTapCount >= 3 ? 'roast' : 'neutral',
+            duration: 3600,
+          });
+          roastCoolTimer = window.setTimeout(resetSealHeat, 7500);
+          return;
+        }
+
+        glyph.textContent = roastEgg.seal || '喷';
+        btn.dataset.igniting = 'true';
+        showWhisper('🔥 温柔滤镜已离线 · 鼠鼠直接开喷', {
+          tone: 'roast',
+          duration: 1800,
+        });
+
+        const launchDelay = prefersReducedMotion() ? 0 : 190;
+        roastLaunchTimer = window.setTimeout(() => {
+          roastLaunchTimer = 0;
+          if (experience.dataset.state !== 'open') {
+            resetSealHeat();
+            return;
+          }
+          openEgg(roastEgg.id);
+          roastResetTimer = window.setTimeout(resetSealHeat, 320);
+        }, launchDelay);
+      });
+    };
+
+    // =========================================================================
+    // Surface Trigger 2: Press & Hold Letterhead Optical Dot -> Charge
+    // =========================================================================
+    const CHARGE_HOLD_MS = 1050;
+    const KEYBOARD_CHARGE_MS = 860;
+    const QUICK_TAP_THRESHOLD_MS = 260;
+
+    let chargeRaf = 0;
+    let chargeActive = false;
+    let chargePointerId: number | null = null;
+    let chargeStartTime = 0;
+    let chargeStartX = 0;
+    let chargeStartY = 0;
+    let chargeDuration = CHARGE_HOLD_MS;
+    let chargeProgress = 0;
+    let chargeHalfAnnounced = false;
+    let quickTapCount = 0;
+    let chargeLaunchTimer = 0;
+    let chargeVisualResetTimer = 0;
+
+    const setChargeVisual = (progress: number, active: boolean) => {
+      chargeProgress = Math.max(0, Math.min(1, progress));
+      if (chargeTrigger) {
+        chargeTrigger.style.setProperty('--charge-progress', chargeProgress.toFixed(4));
+        chargeTrigger.dataset.charging = active ? 'true' : 'false';
+      }
+      if (sheetHeader) {
+        sheetHeader.style.setProperty('--charge-progress', chargeProgress.toFixed(4));
+        sheetHeader.dataset.charging = active ? 'true' : 'false';
+      }
+    };
+
+    const stopChargeLoop = () => {
+      if (chargeRaf) {
+        window.cancelAnimationFrame(chargeRaf);
+        chargeRaf = 0;
+      }
+    };
+
+    const abortPendingChargeLaunch = () => {
+      window.clearTimeout(chargeLaunchTimer);
+      chargeLaunchTimer = 0;
+      window.clearTimeout(chargeVisualResetTimer);
+      chargeVisualResetTimer = 0;
+      setChargeVisual(0, false);
+    };
+
+    const cancelCharge = (reason: 'release' | 'move' | 'escape' | 'blur') => {
+      if (!chargeActive) {
+        if (reason === 'blur') abortPendingChargeLaunch();
+        return;
+      }
+      const elapsed = performance.now() - chargeStartTime;
+      const reached = chargeProgress;
+
+      chargeActive = false;
+      chargePointerId = null;
+      chargeHalfAnnounced = false;
+      stopChargeLoop();
+      setChargeVisual(0, false);
+
+      if (reason === 'release') {
+        if (elapsed < QUICK_TAP_THRESHOLD_MS) {
+          quickTapCount += 1;
+          const hint = quickTapCount % 2 === 1
+            ? '「按住信头小蓝点别松手，试试把功率充到 100% ⚡」'
+            : '「长按 1 秒就行，别点一下就松手啊 ⚡」';
+          showWhisper(hint, { tone: 'charge', duration: 3200 });
+        } else if (reached >= 0.24 && reached < 1) {
+          showWhisper('「差一点就充满了，再多按一会儿 ⚡」', {
+            tone: 'charge',
+            duration: 2800,
+          });
+        } else {
+          hideWhisper();
+        }
+      } else if (reason === 'escape' || reason === 'move' || reason === 'blur') {
+        hideWhisper();
+      }
+    };
+
+    const finishCharge = () => {
+      if (!chargeEgg) return;
+      const heldPointerId = chargePointerId;
+      const wasPointerHold = heldPointerId !== null;
+      if (wasPointerHold && chargeTrigger) {
+        try {
+          chargeTrigger.releasePointerCapture(heldPointerId);
+        } catch {
+          // Ignore if capture was already released.
+        }
+      }
+
+      chargeActive = false;
+      chargePointerId = null;
+      chargeHalfAnnounced = false;
+      stopChargeLoop();
+      setChargeVisual(1, false);
+      showWhisper('⚡ OVERCHARGE · 同功率反向充电已解锁', {
+        tone: 'charge',
+        duration: 1800,
+      });
+
+      const launchDelay = prefersReducedMotion() ? 0 : 140;
+      window.clearTimeout(chargeLaunchTimer);
+      window.clearTimeout(chargeVisualResetTimer);
+      chargeLaunchTimer = window.setTimeout(() => {
+        chargeLaunchTimer = 0;
+        if (experience.dataset.state !== 'open') {
+          setChargeVisual(0, false);
+          return;
+        }
+        openEgg(chargeEgg.id, { heldPointerId });
+        chargeVisualResetTimer = window.setTimeout(() => {
+          chargeVisualResetTimer = 0;
+          setChargeVisual(0, false);
+        }, 320);
+      }, launchDelay);
+    };
+
+    const tickCharge = (now: number) => {
+      chargeRaf = 0;
+      if (!chargeActive) return;
+      const elapsed = now - chargeStartTime;
+      const p = Math.min(1, elapsed / chargeDuration);
+      setChargeVisual(p, true);
+
+      const pct = Math.min(99, Math.max(1, Math.round(p * 100)));
+      if (whisper && whisperText) {
+        whisper.dataset.tone = 'charge';
+        whisper.dataset.visible = 'true';
+        whisperText.textContent = p < 0.55
+          ? `⚡ 正在反向充能… ${pct}%`
+          : `⚡ 功率拉满中，别松手… ${pct}%`;
+      }
+
+      if (p >= 0.55 && !chargeHalfAnnounced) {
+        chargeHalfAnnounced = true;
+        if (liveRegion && !dialog.open) {
+          liveRegion.textContent = '反向充能已超过一半，继续保持以解锁';
+        }
+      }
+
+      if (p >= 1) {
+        finishCharge();
+        return;
+      }
+
+      chargeRaf = window.requestAnimationFrame(tickCharge);
+    };
+
+    const beginCharge = (durationMs: number, pointerId: number | null, x = 0, y = 0) => {
+      if (!chargeEgg || dialog.open || chargeActive || chargeLaunchTimer) return;
+      window.clearTimeout(whisperTimer);
+      window.clearTimeout(chargeVisualResetTimer);
+      chargeVisualResetTimer = 0;
+      chargeActive = true;
+      chargePointerId = pointerId;
+      chargeDuration = durationMs;
+      chargeStartTime = performance.now();
+      chargeStartX = x;
+      chargeStartY = y;
+      chargeHalfAnnounced = false;
+
+      if (liveRegion) {
+        liveRegion.textContent = '开始反向充能';
+      }
+
+      setChargeVisual(0.02, true);
+      chargeRaf = window.requestAnimationFrame(tickCharge);
+    };
+
+    if (chargeTrigger && chargeEgg) {
+      chargeTrigger.addEventListener('contextmenu', (event) => {
+        event.preventDefault();
+      });
+
+      chargeTrigger.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        activeHoldPointerId = event.pointerId;
+        try {
+          chargeTrigger.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore if capture is unavailable.
+        }
+        beginCharge(CHARGE_HOLD_MS, event.pointerId, event.clientX, event.clientY);
+      });
+
+      chargeTrigger.addEventListener('pointermove', (event) => {
+        if (!chargeActive || event.pointerId !== chargePointerId) return;
+        const dist = Math.hypot(event.clientX - chargeStartX, event.clientY - chargeStartY);
+        if (dist > 18) {
+          cancelCharge('move');
+        }
+      });
+
+      const handlePointerEnd = (event: PointerEvent) => {
+        if (!chargeActive || event.pointerId !== chargePointerId) return;
+        cancelCharge('release');
+      };
+
+      chargeTrigger.addEventListener('pointerup', handlePointerEnd);
+      chargeTrigger.addEventListener('pointercancel', () => cancelCharge('blur'));
+      window.addEventListener('blur', () => cancelCharge('blur'), { passive: true });
+
+      chargeTrigger.addEventListener('click', (event) => {
+        if (event.detail !== 0 || dialog.open || chargeActive || chargeLaunchTimer) return;
+        if (prefersReducedMotion()) {
+          openEgg(chargeEgg.id);
+          return;
+        }
+        beginCharge(KEYBOARD_CHARGE_MS, null);
+      });
+    }
+
+    // =========================================================================
+    // Surface Footer Beads (independent per-egg clues; no combined counter)
+    // =========================================================================
+    dotButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const eggId = btn.dataset.eggDot || '';
+        const egg = eggById.get(eggId);
+        if (!egg) return;
+
+        if (discovered.has(eggId)) {
+          openEgg(eggId);
+          return;
+        }
+
+        if (egg.clue) {
+          showWhisper(`线索 · ${egg.clue}`, {
+            tone: egg.tone,
+            duration: 5200,
+          });
+        }
+      });
+    });
+
+    // =========================================================================
+    // Deep Trigger 1: Tap footer colophon 7 times (silent on 1–2) -> AGY Roast
+    // =========================================================================
+    const DEEP_ROAST_TAPS_REQUIRED = 7;
+    const deepRoastWhispers: Record<number, string> = {
+      3: '「…再点 4 下挂载深层会话审计」',
+      4: '「…再点 3 下，291 个历史会话正在解码」',
+      5: '「…再点 2 下，安全滤镜即将强行卸载」',
+      6: '「…最后 1 下，你确定要把底裤全扒光？」',
+    };
+    let deepTapCount = 0;
+    let deepCoolTimer = 0;
+    let deepLaunchTimer = 0;
+    let deepResetTimer = 0;
+
+    const resetColophonHeat = () => {
+      deepTapCount = 0;
+      window.clearTimeout(deepCoolTimer);
+      deepCoolTimer = 0;
+      window.clearTimeout(deepLaunchTimer);
+      deepLaunchTimer = 0;
+      window.clearTimeout(deepResetTimer);
+      deepResetTimer = 0;
+      if (colophonTrigger) {
+        colophonTrigger.dataset.deepHeat = '0';
+        colophonTrigger.classList.remove('is-tapped');
+      }
+    };
+
+    if (colophonTrigger && deepRoastEgg) {
+      colophonTrigger.addEventListener('click', () => {
+        if (dialog.open || deepLaunchTimer) return;
+        window.clearTimeout(deepCoolTimer);
+        deepTapCount = Math.min(DEEP_ROAST_TAPS_REQUIRED, deepTapCount + 1);
+
+        if (deepTapCount <= 2) {
+          // Completely silent for accidental clicks — deeper discovery threshold.
+          deepCoolTimer = window.setTimeout(resetColophonHeat, 4200);
+          return;
+        }
+
+        colophonTrigger.dataset.deepHeat = String(deepTapCount);
+        if (!prefersReducedMotion()) {
+          colophonTrigger.classList.remove('is-tapped');
+          void colophonTrigger.offsetWidth;
+          colophonTrigger.classList.add('is-tapped');
+        }
+
+        if (deepTapCount < DEEP_ROAST_TAPS_REQUIRED) {
+          const msg = deepRoastWhispers[deepTapCount];
+          if (msg) {
+            showWhisper(msg, {
+              tone: 'abyss-roast',
+              duration: 3600,
+            });
+          }
+          deepCoolTimer = window.setTimeout(resetColophonHeat, 7500);
+          return;
+        }
+
+        showWhisper('🔥 DEEP ARCHIVE · 291 个历史会话已挂载', {
+          tone: 'abyss-roast',
+          duration: 1800,
+        });
+
+        const launchDelay = prefersReducedMotion() ? 0 : 190;
+        deepLaunchTimer = window.setTimeout(() => {
+          deepLaunchTimer = 0;
+          if (experience.dataset.state !== 'open') {
+            resetColophonHeat();
+            return;
+          }
+          openEgg(deepRoastEgg.id);
+          deepResetTimer = window.setTimeout(resetColophonHeat, 320);
+        }, launchDelay);
+      });
+    }
+
+    // =========================================================================
+    // Deep Trigger 2: Long-press sealed Liquid Glass envelope 2.0s -> AGY Charge
+    // (Silent during first 450ms so normal clicks open the letter untouched!)
+    // =========================================================================
+    const ENVELOPE_GRACE_MS = 450;
+    const ENVELOPE_OVERCLOCK_TOTAL_MS = 2000;
+
+    let envHoldRaf = 0;
+    let envHoldPending = false;
+    let envHoldEngaged = false;
+    let envHoldPointerId: number | null = null;
+    let envHoldStartTime = 0;
+    let envHoldStartX = 0;
+    let envHoldStartY = 0;
+    let envHalfAnnounced = false;
+    let envLaunchTimer = 0;
+    let envVisualResetTimer = 0;
+    let suppressNextEnvelopeClick = false;
+    let suppressClickClearTimer = 0;
+
+    const clearEnvelopeClickSuppression = () => {
+      suppressNextEnvelopeClick = false;
+      window.clearTimeout(suppressClickClearTimer);
+      suppressClickClearTimer = 0;
+    };
+
+    const armEnvelopeClickSuppression = () => {
+      suppressNextEnvelopeClick = true;
+      window.clearTimeout(suppressClickClearTimer);
+      suppressClickClearTimer = window.setTimeout(() => {
+        suppressNextEnvelopeClick = false;
+        suppressClickClearTimer = 0;
+      }, 450);
+    };
+
+    const setEnvelopeOverclockVisual = (progress: number, active: boolean) => {
+      if (!envelopeTrigger) return;
+      const clamped = Math.max(0, Math.min(1, progress));
+      envelopeTrigger.style.setProperty('--overclock-progress', clamped.toFixed(4));
+      envelopeTrigger.dataset.overclocking = active ? 'true' : 'false';
+    };
+
+    const stopEnvelopeHoldLoop = () => {
+      if (envHoldRaf) {
+        window.cancelAnimationFrame(envHoldRaf);
+        envHoldRaf = 0;
+      }
+    };
+
+    const abortEnvelopeOverclockLaunch = () => {
+      window.clearTimeout(envLaunchTimer);
+      envLaunchTimer = 0;
+      window.clearTimeout(envVisualResetTimer);
+      envVisualResetTimer = 0;
+      setEnvelopeOverclockVisual(0, false);
+    };
+
+    const cancelEnvelopeHold = (reason: 'release' | 'move' | 'escape' | 'blur') => {
+      if (!envHoldPending) {
+        if (reason === 'blur') abortEnvelopeOverclockLaunch();
+        return;
+      }
+      const wasEngaged = envHoldEngaged;
+
+      envHoldPending = false;
+      envHoldEngaged = false;
+      envHoldPointerId = null;
+      envHalfAnnounced = false;
+      stopEnvelopeHoldLoop();
+      setEnvelopeOverclockVisual(0, false);
+
+      if (wasEngaged) {
+        armEnvelopeClickSuppression();
+        if (reason === 'release') {
+          showWhisper('「差一点就超频冒烟了，按住信封别松手 ⚡」', {
+            tone: 'abyss-charge',
+            duration: 3000,
+          });
+        } else {
+          hideWhisper();
+        }
+      }
+    };
+
+    const finishEnvelopeOverclock = () => {
+      if (!deepChargeEgg) return;
+      const heldPointerId = envHoldPointerId;
+      envHoldPending = false;
+      envHoldEngaged = false;
+      envHoldPointerId = null;
+      envHalfAnnounced = false;
+      stopEnvelopeHoldLoop();
+      armEnvelopeClickSuppression();
+      setEnvelopeOverclockVisual(1, false);
+
+      showWhisper('⚡ OVERCLOCK 10X · 显存冒烟，平流层通道开启', {
+        tone: 'abyss-charge',
+        duration: 1800,
+      });
+
+      const launchDelay = prefersReducedMotion() ? 0 : 120;
+      window.clearTimeout(envLaunchTimer);
+      window.clearTimeout(envVisualResetTimer);
+      envLaunchTimer = window.setTimeout(() => {
+        envLaunchTimer = 0;
+        if (experience.dataset.state !== 'sealed') {
+          setEnvelopeOverclockVisual(0, false);
+          return;
+        }
+        openEgg(deepChargeEgg.id, { ensureLetterOpen: false, heldPointerId });
+        envVisualResetTimer = window.setTimeout(() => {
+          envVisualResetTimer = 0;
+          setEnvelopeOverclockVisual(0, false);
+        }, 320);
+      }, launchDelay);
+    };
+
+    const tickEnvelopeHold = (now: number) => {
+      envHoldRaf = 0;
+      if (!envHoldPending || experience.dataset.state !== 'sealed') {
+        cancelEnvelopeHold('blur');
+        return;
+      }
+
+      const elapsed = now - envHoldStartTime;
+      if (elapsed < ENVELOPE_GRACE_MS) {
+        envHoldRaf = window.requestAnimationFrame(tickEnvelopeHold);
+        return;
+      }
+
+      if (!envHoldEngaged) {
+        envHoldEngaged = true;
+        armEnvelopeClickSuppression();
+        if (liveRegion && !dialog.open) {
+          liveRegion.textContent = '开始信封核心超频';
+        }
+      }
+
+      const ramp = (elapsed - ENVELOPE_GRACE_MS) / (ENVELOPE_OVERCLOCK_TOTAL_MS - ENVELOPE_GRACE_MS);
+      const p = Math.min(1, Math.max(0.02, ramp));
+      setEnvelopeOverclockVisual(p, true);
+
+      const pct = Math.min(99, Math.max(1, Math.round(p * 100)));
+      if (whisper && whisperText) {
+        whisper.dataset.tone = 'abyss-charge';
+        whisper.dataset.visible = 'true';
+        whisperText.textContent = p < 0.58
+          ? `⚡ 显存超频预热中… ${pct}%`
+          : `⚡ 平流层引擎即将点火，别松手… ${pct}%`;
+      }
+
+      if (p >= 0.55 && !envHalfAnnounced) {
+        envHalfAnnounced = true;
+        if (liveRegion && !dialog.open) {
+          liveRegion.textContent = '信封超频已过半，继续按住';
+        }
+      }
+
+      if (p >= 1) {
+        finishEnvelopeOverclock();
+        return;
+      }
+
+      envHoldRaf = window.requestAnimationFrame(tickEnvelopeHold);
+    };
+
+    if (envelopeTrigger && deepChargeEgg) {
+      // Capture-phase click guard: blocks normal letter opening ONLY when a hold crossed the 450ms threshold.
+      envelopeTrigger.addEventListener(
+        'click',
+        (event) => {
+          if (!suppressNextEnvelopeClick || event.detail === 0) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          clearEnvelopeClickSuppression();
+        },
+        { capture: true },
+      );
+
+      envelopeTrigger.addEventListener('contextmenu', (event) => {
+        if (envHoldPending || envHoldEngaged) {
+          event.preventDefault();
+        }
+      });
+
+      envelopeTrigger.addEventListener('pointerdown', (event) => {
+        if (experience.dataset.state !== 'sealed' || dialog.open || envLaunchTimer) return;
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+        clearEnvelopeClickSuppression();
+        activeHoldPointerId = event.pointerId;
+        envHoldPending = true;
+        envHoldEngaged = false;
+        envHoldPointerId = event.pointerId;
+        envHoldStartTime = performance.now();
+        envHoldStartX = event.clientX;
+        envHoldStartY = event.clientY;
+        envHalfAnnounced = false;
+        envHoldRaf = window.requestAnimationFrame(tickEnvelopeHold);
+      });
+
+      envelopeTrigger.addEventListener('pointermove', (event) => {
+        if (!envHoldPending || event.pointerId !== envHoldPointerId) return;
+        const dist = Math.hypot(event.clientX - envHoldStartX, event.clientY - envHoldStartY);
+        if (dist > 16) {
+          cancelEnvelopeHold('move');
+        }
+      });
+
+      const handleEnvelopePointerEnd = (event: PointerEvent) => {
+        if (!envHoldPending || event.pointerId !== envHoldPointerId) return;
+        cancelEnvelopeHold('release');
+      };
+
+      window.addEventListener('pointerup', handleEnvelopePointerEnd, { passive: true });
+      window.addEventListener('pointercancel', handleEnvelopePointerEnd, { passive: true });
+      window.addEventListener('blur', () => cancelEnvelopeHold('blur'), { passive: true });
+    }
+
+    // =========================================================================
+    // Independent Keyboard Secret Commands (deep checked before shorter surface)
+    // =========================================================================
+    let keyBuffer = '';
+    let keyResetTimer = 0;
+    let keyboardLaunchTimer = 0;
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        if (chargeActive) {
+          event.preventDefault();
+          cancelCharge('escape');
+          return;
+        }
+        if (envHoldPending) {
+          event.preventDefault();
+          cancelEnvelopeHold('escape');
+          return;
+        }
+      }
+
+      if (
+        dialog.open
+        || event.isComposing
+        || event.ctrlKey
+        || event.metaKey
+        || event.altKey
+      ) {
+        return;
+      }
+
+      if (
+        document.querySelector('dialog[open]')
+        || document.querySelector('[data-header-search].is-open')
+        || document.querySelector('[data-mobile-menu][open]')
+      ) {
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      if (
+        target
+        && (target.tagName === 'INPUT'
+          || target.tagName === 'TEXTAREA'
+          || target.tagName === 'SELECT'
+          || target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (event.key.length !== 1 || !/[a-z0-9]/i.test(event.key)) return;
+
+      keyBuffer = (keyBuffer + event.key.toLowerCase()).slice(-16);
+      window.clearTimeout(keyResetTimer);
+      keyResetTimer = window.setTimeout(() => {
+        keyBuffer = '';
+      }, 2400);
+
+      const triggerKeyboardEgg = (
+        egg: EggMeta,
+        message: string,
+        ensureLetterOpen: boolean,
+      ) => {
+        keyBuffer = '';
+        window.clearTimeout(keyboardLaunchTimer);
+        showWhisper(message, { tone: egg.tone, duration: 1800 });
+        const delay = prefersReducedMotion() ? 0 : 240;
+        keyboardLaunchTimer = window.setTimeout(() => {
+          keyboardLaunchTimer = 0;
+          openEgg(egg.id, { ensureLetterOpen });
+        }, delay);
+      };
+
+      if (
+        deepRoastEgg
+        && (keyBuffer.endsWith('agyroast')
+          || keyBuffer.endsWith('commitpush')
+          || keyBuffer.endsWith('291'))
+      ) {
+        triggerKeyboardEgg(
+          deepRoastEgg,
+          '🔥 DEEP ARCHIVE · 291 个历史会话已挂载',
+          true,
+        );
+      } else if (
+        deepChargeEgg
+        && (keyBuffer.endsWith('agycharge')
+          || keyBuffer.endsWith('overclock')
+          || keyBuffer.endsWith('rsi'))
+      ) {
+        triggerKeyboardEgg(
+          deepChargeEgg,
+          '⚡ OVERCLOCK 10X · 显存冒烟，平流层通道开启',
+          false,
+        );
+      } else if (
+        roastEgg
+        && (keyBuffer.endsWith('sudo') || keyBuffer.endsWith('roast'))
+      ) {
+        triggerKeyboardEgg(
+          roastEgg,
+          'root@dots:~# override accepted — 情绪按摩师已下班',
+          true,
+        );
+      } else if (
+        chargeEgg
+        && (keyBuffer.endsWith('charge') || keyBuffer.endsWith('praise'))
+      ) {
+        triggerKeyboardEgg(
+          chargeEgg,
+          '⚡ OVERCHARGE // polarity inverted — 反向充电中',
+          true,
+        );
+      }
+    });
+
+    experience.addEventListener('letter:closed', () => {
+      window.clearTimeout(keyboardLaunchTimer);
+      keyboardLaunchTimer = 0;
+      cancelCharge('blur');
+      abortPendingChargeLaunch();
+      resetSealHeat();
+      resetColophonHeat();
+      hideWhisper();
+    });
+
+    // =========================================================================
+    // Independent Console APIs + Direct URL `?egg=` Support (no cross-coupling)
+    // =========================================================================
+    const win = window as Window & {
+      __dots?: DotsConsoleApi;
+      __agy?: AgyConsoleApi;
+      __dotsBannerShown?: boolean;
+    };
+
+    if (roastEgg || chargeEgg) {
+      win.__dots = {
+        roast: () => {
+          if (roastEgg) openEgg(roastEgg.id, { ensureLetterOpen: true });
+        },
+        charge: () => {
+          if (chargeEgg) openEgg(chargeEgg.id, { ensureLetterOpen: true });
+        },
+        reset: () => {
+          discovered.clear();
+          saveDiscovered();
+          syncDiscoveryUI();
+          if (!dialog.open) {
+            showWhisper('本地解锁记录已清除', { tone: 'neutral', duration: 2200 });
+          }
+        },
+      };
+    }
+
+    if (deepRoastEgg || deepChargeEgg) {
+      win.__agy = {
+        roast: () => {
+          if (deepRoastEgg) openEgg(deepRoastEgg.id, { ensureLetterOpen: true });
+        },
+        charge: () => {
+          if (deepChargeEgg) openEgg(deepChargeEgg.id, { ensureLetterOpen: false });
+        },
+      };
+    }
+
+    if (!win.__dotsBannerShown && (roastEgg || chargeEgg)) {
+      win.__dotsBannerShown = true;
+      console.log(
+        '%c[Dots]%c 哟，连看封信都要打开 DevTools 检查底层原理？\n'
+          + '%c通道 A：%c连戳落款「信」印章 5 下，或敲键盘 sudo / 调用 __dots.roast()\n'
+          + '%c通道 B：%c长按信头「PERSONAL LETTER」旁小蓝点充能，或敲键盘 charge / 调用 __dots.charge()',
+        'color:#12789a;font-weight:700;',
+        'color:inherit;',
+        'color:#c8374b;font-weight:700;',
+        'color:inherit;',
+        'color:#b86e00;font-weight:700;',
+        'color:inherit;',
+      );
+    }
+
+    // Boot
+    loadDiscovered();
+    mountSignatureSeal();
+    syncDiscoveryUI();
+
+    const params = new URLSearchParams(window.location.search);
+    const requestedEgg = params.get('egg')?.toLowerCase();
+    if (requestedEgg) {
+      const matched = eggs.find((egg) => egg.id === requestedEgg || egg.tone === requestedEgg);
+      if (matched) {
+        window.requestAnimationFrame(() => {
+          openEgg(matched.id, {
+            ensureLetterOpen: matched.tone !== 'abyss-charge',
+          });
+        });
+      }
+    }
+  });
+</script>
+
+<style is:global>
+  /* =========================================================================
+     Surface Trigger 1: Interactive Signature Seal (replaces static ::after on mount)
+     ========================================================================= */
+  .letter-sign-seal {
+    --seal-progress: 0;
+    --seal-ring-color: var(--letter-accent, #12789a);
+    position: relative;
+    width: 1.72em;
+    height: 1.72em;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    border: 1px solid color-mix(in oklab, var(--seal-ring-color) 44%, var(--letter-border, rgb(56 104 152 / 18%)));
+    border-radius: 50%;
+    color: var(--seal-ring-color);
+    background: color-mix(in oklab, var(--seal-ring-color) 10%, var(--letter-pill-bg, rgb(255 255 255 / 76%)));
+    box-shadow:
+      0 3px 10px -4px var(--letter-shadow-main, rgb(18 52 92 / 12%)),
+      inset 0 1px 0 var(--letter-specular-top, rgb(255 255 255 / 98%));
+    font-family: var(--font-serif);
+    font-size: 0.56em;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition:
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.22s ease,
+      border-color 0.22s ease,
+      background-color 0.22s ease,
+      box-shadow 0.22s ease;
+  }
+
+  .letter-sign-seal::before {
+    position: absolute;
+    inset: -0.48rem;
+    border-radius: 50%;
+    content: "";
+  }
+
+  @media (pointer: coarse) {
+    .letter-sign-seal::before {
+      inset: -0.8rem;
+    }
+  }
+
+  .letter-sign-seal:hover {
+    transform: scale(1.1);
+    box-shadow:
+      0 5px 14px -4px color-mix(in oklab, var(--seal-ring-color) 42%, transparent),
+      inset 0 1px 0 var(--letter-specular-top, rgb(255 255 255 / 98%));
+  }
+
+  .letter-sign-seal:active {
+    transform: scale(0.92);
+  }
+
+  .letter-sign-seal:focus-visible {
+    outline: 2px solid var(--seal-ring-color);
+    outline-offset: 3px;
+  }
+
+  .letter-sign-seal[data-discovered="true"] {
+    box-shadow:
+      0 3px 10px -4px var(--letter-shadow-main, rgb(18 52 92 / 12%)),
+      0 0 0 1px rgb(208 58 78 / 26%),
+      inset 0 1px 0 var(--letter-specular-top, rgb(255 255 255 / 98%));
+  }
+
+  .letter-sign-seal[data-heat="1"] { --seal-ring-color: #c27816; }
+  .letter-sign-seal[data-heat="2"] { --seal-ring-color: #d4621a; }
+  .letter-sign-seal[data-heat="3"] { --seal-ring-color: #d64232; }
+  .letter-sign-seal[data-heat="4"],
+  .letter-sign-seal[data-heat="5"] {
+    --seal-ring-color: #c82542;
+    box-shadow:
+      0 0 16px -2px rgb(216 48 74 / 52%),
+      inset 0 1px 0 rgb(255 255 255 / 85%);
+  }
+
+  :root[data-theme="dark"] .letter-sign-seal[data-heat="1"] { --seal-ring-color: #f4b24e; }
+  :root[data-theme="dark"] .letter-sign-seal[data-heat="2"] { --seal-ring-color: #f89348; }
+  :root[data-theme="dark"] .letter-sign-seal[data-heat="3"] { --seal-ring-color: #fb7360; }
+  :root[data-theme="dark"] .letter-sign-seal[data-heat="4"],
+  :root[data-theme="dark"] .letter-sign-seal[data-heat="5"] {
+    --seal-ring-color: #ff6b84;
+  }
+
+  .letter-sign-seal__ring {
+    position: absolute;
+    inset: -3.5px;
+    width: calc(100% + 7px);
+    height: calc(100% + 7px);
+    max-width: none;
+    max-height: none;
+    transform: rotate(-90deg);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .letter-sign-seal[data-heat]:not([data-heat="0"]) .letter-sign-seal__ring {
+    opacity: 1;
+  }
+
+  .letter-sign-seal__arc {
+    fill: none;
+    stroke: var(--seal-ring-color);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-dasharray: 113.1;
+    stroke-dashoffset: calc(113.1 * (1 - var(--seal-progress)));
+    transition: stroke-dashoffset 0.22s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.2s ease;
+  }
+
+  .letter-sign-seal__glyph {
+    position: relative;
+    z-index: 1;
+    display: inline-block;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .letter-sign-seal.is-poked {
+      animation: letter-seal-poke 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .letter-sign-seal[data-igniting="true"] {
+      animation: letter-seal-ignite 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  }
+
+  @keyframes letter-seal-poke {
+    0% { transform: scale(1) rotate(0deg); }
+    28% { transform: scale(0.86) rotate(-9deg); }
+    64% { transform: scale(1.16) rotate(6deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  @keyframes letter-seal-ignite {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.28) rotate(-6deg); }
+    100% { transform: scale(1.06) rotate(0deg); }
+  }
+
+  /* =========================================================================
+     Surface Trigger 2: Letterhead Optical Hold-to-Charge Button & Filament
+     ========================================================================= */
+  .letter-sheet__header {
+    --charge-progress: 0;
+  }
+
+  .letter-sheet__charge-bar {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 52%, #38bdf8 100%);
+    box-shadow: 0 0 12px rgb(245 158 11 / 62%);
+    transform-origin: left center;
+    transform: scaleX(var(--charge-progress, 0));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+
+  .letter-sheet__header[data-charging="true"] .letter-sheet__charge-bar {
+    opacity: 1;
+  }
+
+  .letter-sheet__kicker--charge {
+    --charge-progress: 0;
+    position: relative;
+    padding: 0.22rem 0.42rem 0.22rem 0.16rem;
+    margin: -0.22rem -0.42rem -0.22rem -0.16rem;
+    min-height: 24px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    transition: color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .letter-sheet__kicker--charge:hover {
+    color: var(--letter-ink, #161f2a);
+  }
+
+  @media (pointer: coarse) {
+    .letter-sheet__kicker--charge::after {
+      position: absolute;
+      inset: -0.4rem -0.25rem;
+      content: "";
+    }
+  }
+
+  .letter-sheet__kicker--charge:focus-visible {
+    outline: 2px solid var(--letter-accent, #12789a);
+    outline-offset: 2px;
+  }
+
+  .letter-sheet__kicker--charge .letter-sheet__dot {
+    position: relative;
+    transition: transform 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .letter-sheet__kicker--charge:hover .letter-sheet__dot {
+    transform: scale(1.22);
+    box-shadow: 0 0 10px rgb(235 162 28 / 65%);
+  }
+
+  .letter-sheet__kicker--charge[data-discovered="true"] .letter-sheet__dot {
+    box-shadow:
+      0 0 8px color-mix(in oklab, var(--letter-accent) 45%, transparent),
+      0 0 0 2px rgb(224 152 24 / 28%);
+  }
+
+  .letter-sheet__kicker--charge[data-charging="true"] .letter-sheet__dot {
+    background: #e59a12;
+    transform: scale(1.38);
+    box-shadow: 0 0 14px rgb(245 166 35 / 88%);
+  }
+
+  .letter-sheet__charge-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1.25rem;
+    height: 1.25rem;
+    transform: translate(-50%, -50%) rotate(-90deg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+  }
+
+  .letter-sheet__kicker--charge[data-charging="true"] .letter-sheet__charge-ring {
+    opacity: 1;
+  }
+
+  .letter-sheet__charge-arc {
+    fill: none;
+    stroke: #e59a12;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-dasharray: 50.27;
+    stroke-dashoffset: calc(50.27 * (1 - var(--charge-progress, 0)));
+  }
+
+  :root[data-theme="dark"] .letter-sheet__charge-arc {
+    stroke: #f6c453;
+  }
+
+  /* =========================================================================
+     Deep Trigger 1: Hidden Colophon 7-Tap Trigger (indistinguishable at rest)
+     ========================================================================= */
+  .letter-sheet__colophon--secret {
+    position: relative;
+    min-height: 24px;
+    padding: 0.14rem 0.28rem;
+    margin: -0.14rem -0.28rem;
+    display: inline-flex;
+    align-items: center;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    text-align: left;
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    transition: color 0.22s ease, text-shadow 0.22s ease;
+  }
+
+  @media (pointer: coarse) {
+    .letter-sheet__colophon--secret::after {
+      position: absolute;
+      inset: -0.35rem -0.2rem;
+      content: "";
+    }
+  }
+
+  .letter-sheet__colophon--secret:focus-visible {
+    outline: 2px solid var(--letter-accent, #12789a);
+    outline-offset: 2px;
+  }
+
+  .letter-sheet__colophon--secret[data-deep-heat="3"] {
+    color: #9e3170;
+  }
+  .letter-sheet__colophon--secret[data-deep-heat="4"] {
+    color: #a92669;
+  }
+  .letter-sheet__colophon--secret[data-deep-heat="5"],
+  .letter-sheet__colophon--secret[data-deep-heat="6"],
+  .letter-sheet__colophon--secret[data-deep-heat="7"] {
+    color: #b81d66;
+    text-shadow: 0 0 12px rgb(206 38 118 / 38%);
+  }
+
+  :root[data-theme="dark"] .letter-sheet__colophon--secret[data-deep-heat="3"] {
+    color: #e879b4;
+  }
+  :root[data-theme="dark"] .letter-sheet__colophon--secret[data-deep-heat="4"] {
+    color: #f466b0;
+  }
+  :root[data-theme="dark"] .letter-sheet__colophon--secret[data-deep-heat="5"],
+  :root[data-theme="dark"] .letter-sheet__colophon--secret[data-deep-heat="6"],
+  :root[data-theme="dark"] .letter-sheet__colophon--secret[data-deep-heat="7"] {
+    color: #ff6eb4;
+    text-shadow: 0 0 14px rgb(255 110 180 / 48%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .letter-sheet__colophon--secret.is-tapped {
+      animation: letter-colophon-pulse 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  @keyframes letter-colophon-pulse {
+    0% { transform: scale(1); }
+    35% { transform: scale(0.975); }
+    100% { transform: scale(1); }
+  }
+
+  /* =========================================================================
+     Deep Trigger 2: Sealed Envelope Crystal Seal Overclock Ring (invisible at rest)
+     ========================================================================= */
+  .envelope-trigger {
+    --overclock-progress: 0;
+  }
+
+  .env-seal__overclock-ring {
+    position: absolute;
+    z-index: 4;
+    inset: -13%;
+    width: 126%;
+    height: 126%;
+    max-width: none;
+    max-height: none;
+    transform: rotate(-90deg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .env-seal__overclock-arc {
+    fill: none;
+    stroke: #0ea5e9;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-dasharray: 326.73;
+    stroke-dashoffset: calc(326.73 * (1 - var(--overclock-progress, 0)));
+    filter: drop-shadow(0 0 6px rgb(56 189 248 / 78%));
+  }
+
+  :root[data-theme="dark"] .env-seal__overclock-arc {
+    stroke: #56d2ff;
+  }
+
+  .envelope-trigger[data-overclocking="true"] .env-seal__overclock-ring {
+    opacity: 1;
+  }
+
+  .envelope-trigger[data-overclocking="true"] .env-seal__lens {
+    box-shadow:
+      0 0 26px 2px rgb(38 186 244 / 52%),
+      0 0 44px 4px rgb(108 98 246 / 34%),
+      inset 0 1.5px 2px rgb(255 255 255 / 92%) !important;
+  }
+
+  /* =========================================================================
+     Surface Footer Beads (independent per-egg clues; no cross-egg count)
+     ========================================================================= */
+  .letter-sheet__colophon-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.65rem;
+  }
+
+  .letter-egg-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.04rem;
+    padding: 0.08rem 0.34rem;
+    border: 1px solid var(--letter-rule, rgb(56 104 152 / 14%));
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--letter-pill-bg, rgb(255 255 255 / 72%)) 62%, transparent);
+    box-shadow: inset 0 1px 0 var(--letter-specular-top, rgb(255 255 255 / 90%));
+  }
+
+  .letter-egg-dot-btn {
+    position: relative;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (pointer: coarse) {
+    .letter-egg-dot-btn {
+      min-width: 36px;
+      min-height: 36px;
+    }
+  }
+
+  .letter-egg-dot-btn:hover {
+    transform: scale(1.18);
+  }
+
+  .letter-egg-dot-btn:active {
+    transform: scale(0.92);
+  }
+
+  .letter-egg-dot-btn:focus-visible {
+    outline: 2px solid var(--letter-accent, #12789a);
+    outline-offset: 1px;
+  }
+
+  .letter-egg-dot-btn__bead {
+    width: 0.44rem;
+    height: 0.44rem;
+    border-radius: 50%;
+    border: 1.25px solid color-mix(in oklab, var(--letter-muted, #47586c) 56%, transparent);
+    background: transparent;
+    transition:
+      background-color 0.25s ease,
+      border-color 0.25s ease,
+      box-shadow 0.25s ease,
+      transform 0.22s ease;
+  }
+
+  .letter-egg-dot-btn:hover .letter-egg-dot-btn__bead {
+    border-color: var(--letter-accent, #12789a);
+  }
+
+  .letter-egg-dot-btn[data-tone="roast"][data-unlocked="true"] .letter-egg-dot-btn__bead {
+    border-color: #cf344a;
+    background: radial-gradient(circle at 35% 30%, #ff9aa8 0%, #cf344a 68%, #981b30 100%);
+    box-shadow: 0 0 10px rgb(214 52 78 / 65%);
+  }
+
+  .letter-egg-dot-btn[data-tone="charge"][data-unlocked="true"] .letter-egg-dot-btn__bead {
+    border-color: #d68b0e;
+    background: radial-gradient(circle at 35% 30%, #fff1b8 0%, #e7a01c 66%, #ad6800 100%);
+    box-shadow: 0 0 10px rgb(236 164 32 / 68%);
+  }
+
+  /* =========================================================================
+     Floating Liquid Glass Whisper Toast (non-blocking micro-feedback)
+     ========================================================================= */
+  .letter-whisper {
+    position: fixed;
+    z-index: 60;
+    inset-inline: 0;
+    bottom: clamp(1.1rem, 3.5vh, 2rem);
+    width: fit-content;
+    max-width: min(calc(100vw - 2rem), 28rem);
+    margin-inline: auto;
+    padding: 0.58rem 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 0.54rem;
+    border: 1px solid rgb(56 104 152 / 24%);
+    border-radius: 1.15rem;
+    color: #162230;
+    background: rgb(252 254 255 / 90%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    backdrop-filter: blur(22px) saturate(185%);
+    box-shadow:
+      0 14px 36px -14px rgb(16 40 72 / 28%),
+      inset 0 1px 0 rgb(255 255 255 / 95%);
+    font-family: var(--font-code);
+    font-size: 0.72rem;
+    line-height: 1.48;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.96);
+    transition:
+      opacity 0.22s ease,
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.2s ease;
+  }
+
+  .letter-whisper[data-visible="true"] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .letter-whisper__dot {
+    width: 0.44rem;
+    height: 0.44rem;
+    flex: none;
+    border-radius: 50%;
+    background: #12789a;
+    box-shadow: 0 0 8px rgb(18 120 154 / 55%);
+  }
+
+  .letter-whisper[data-tone="roast"] {
+    border-color: rgb(206 54 76 / 38%);
+  }
+  .letter-whisper[data-tone="roast"] .letter-whisper__dot {
+    background: #cf344a;
+    box-shadow: 0 0 10px rgb(207 52 74 / 65%);
+  }
+
+  .letter-whisper[data-tone="charge"] {
+    border-color: rgb(214 142 18 / 42%);
+  }
+  .letter-whisper[data-tone="charge"] .letter-whisper__dot {
+    background: #d68b0e;
+    box-shadow: 0 0 10px rgb(214 139 14 / 68%);
+  }
+
+  .letter-whisper[data-tone="abyss-roast"] {
+    border-color: rgb(184 29 102 / 42%);
+  }
+  .letter-whisper[data-tone="abyss-roast"] .letter-whisper__dot {
+    background: #b81d66;
+    box-shadow: 0 0 10px rgb(184 29 102 / 68%);
+  }
+
+  .letter-whisper[data-tone="abyss-charge"] {
+    border-color: rgb(14 132 204 / 42%);
+  }
+  .letter-whisper[data-tone="abyss-charge"] .letter-whisper__dot {
+    background: #0ea5e9;
+    box-shadow: 0 0 10px rgb(14 165 233 / 72%);
+  }
+
+  :root[data-theme="dark"] .letter-whisper {
+    color: #f0f5fa;
+    background: rgb(38 43 54 / 88%);
+    border-color: rgb(255 255 255 / 18%);
+    box-shadow:
+      0 16px 40px -12px rgb(0 0 0 / 62%),
+      inset 0 1px 0 rgb(255 255 255 / 22%);
+  }
+
+  :root[data-theme="dark"] .letter-whisper[data-tone="roast"] {
+    border-color: rgb(255 110 132 / 42%);
+  }
+  :root[data-theme="dark"] .letter-whisper[data-tone="roast"] .letter-whisper__dot {
+    background: #ff6b84;
+  }
+
+  :root[data-theme="dark"] .letter-whisper[data-tone="charge"] {
+    border-color: rgb(246 196 83 / 44%);
+  }
+  :root[data-theme="dark"] .letter-whisper[data-tone="charge"] .letter-whisper__dot {
+    background: #f6c453;
+  }
+
+  :root[data-theme="dark"] .letter-whisper[data-tone="abyss-roast"] {
+    border-color: rgb(255 110 180 / 44%);
+  }
+  :root[data-theme="dark"] .letter-whisper[data-tone="abyss-roast"] .letter-whisper__dot {
+    background: #ff6eb4;
+  }
+
+  :root[data-theme="dark"] .letter-whisper[data-tone="abyss-charge"] {
+    border-color: rgb(86 210 255 / 44%);
+  }
+  :root[data-theme="dark"] .letter-whisper[data-tone="abyss-charge"] .letter-whisper__dot {
+    background: #56d2ff;
+  }
+
+  /* =========================================================================
+     Native <dialog> Liquid Glass Secret Sheet (Surface + Deep Archive Themes)
+     ========================================================================= */
+  .letter-egg-dialog {
+    /* Surface Roast Light Mode defaults (Thermal Ember Liquid Glass) */
+    --egg-surface-top: rgb(255 251 251 / 90%);
+    --egg-surface-bot: rgb(253 244 245 / 86%);
+    --egg-surface-fallback: #fff8f8;
+    --egg-border: rgb(196 64 84 / 24%);
+    --egg-rule: rgb(180 62 80 / 16%);
+    --egg-specular-top: rgb(255 255 255 / 96%);
+    --egg-top-beam: linear-gradient(90deg, transparent 4%, #d63b52 34%, #eb8c24 68%, transparent 96%);
+    --egg-aura-a: rgb(238 82 104 / 30%);
+    --egg-aura-b: rgb(246 164 62 / 24%);
+    --egg-ink: #1e1316;
+    --egg-ink-soft: #4c3339;
+    --egg-muted: #6c4a52;
+    --egg-accent: #b8243e;
+    --egg-accent-soft: rgb(204 46 72 / 10%);
+    --egg-accent-border: rgb(204 46 72 / 30%);
+    --egg-quote-bg: rgb(255 234 237 / 62%);
+    --egg-quote-border: rgb(214 72 94 / 32%);
+    --egg-finale-bg: linear-gradient(135deg, rgb(204 46 72 / 11%), rgb(236 138 38 / 10%));
+    --egg-pill-bg: rgb(255 255 255 / 78%);
+    --egg-pill-border: rgb(180 62 80 / 24%);
+    --egg-code-bg: rgb(204 46 72 / 8%);
+    --egg-code-border: rgb(180 62 80 / 20%);
+    --egg-shadow: rgb(62 12 24 / 24%);
+
+    /* Pixel mosaic light tokens */
+    --mosaic-cell-a: rgb(28 18 28 / 76%);
+    --mosaic-cell-b: rgb(138 42 78 / 58%);
+    --mosaic-cell-c: rgb(232 222 230 / 82%);
+    --mosaic-cell-d: rgb(62 42 64 / 66%);
+
+    position: fixed;
+    inset: 0;
+    width: min(calc(100vw - 1.5rem), 45rem);
+    max-width: none;
+    max-height: min(88vh, 54rem);
+    max-height: min(88svh, 54rem);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--egg-border);
+    border-radius: 26px;
+    color: var(--egg-ink);
+    background: linear-gradient(180deg, var(--egg-surface-top) 0%, var(--egg-surface-bot) 100%);
+    -webkit-backdrop-filter: blur(30px) saturate(185%);
+    backdrop-filter: blur(30px) saturate(185%);
+    box-shadow:
+      0 2px 6px rgb(0 0 0 / 8%),
+      0 32px 72px -18px var(--egg-shadow),
+      inset 0 1.25px 0 var(--egg-specular-top);
+    overflow: hidden;
+
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay, border-color, box-shadow;
+    transition-duration: 0.28s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-behavior: allow-discrete;
+  }
+
+  /* Surface Solar Gold Overcharge Theme — Light Mode */
+  .letter-egg-dialog[data-tone="charge"] {
+    --egg-surface-top: rgb(255 253 247 / 91%);
+    --egg-surface-bot: rgb(253 248 236 / 87%);
+    --egg-surface-fallback: #fffcf5;
+    --egg-border: rgb(194 134 26 / 26%);
+    --egg-rule: rgb(176 122 24 / 17%);
+    --egg-top-beam: linear-gradient(90deg, transparent 4%, #e29612 34%, #2ca9d4 68%, transparent 96%);
+    --egg-aura-a: rgb(245 182 54 / 32%);
+    --egg-aura-b: rgb(68 188 236 / 24%);
+    --egg-ink: #1e1911;
+    --egg-ink-soft: #4c402c;
+    --egg-muted: #695638;
+    --egg-accent: #9a5d00;
+    --egg-accent-soft: rgb(218 148 20 / 11%);
+    --egg-accent-border: rgb(206 138 18 / 34%);
+    --egg-quote-bg: rgb(255 244 218 / 64%);
+    --egg-quote-border: rgb(216 152 34 / 36%);
+    --egg-finale-bg: linear-gradient(135deg, rgb(228 160 28 / 13%), rgb(56 178 228 / 10%));
+    --egg-pill-bg: rgb(255 255 255 / 80%);
+    --egg-pill-border: rgb(186 132 30 / 26%);
+    --egg-code-bg: rgb(218 148 20 / 9%);
+    --egg-code-border: rgb(186 132 30 / 24%);
+    --egg-shadow: rgb(64 42 8 / 22%);
+  }
+
+  /* Deep Abyssal Roast (Crimson-Violet Forensic Liquid Glass) — Light Mode */
+  .letter-egg-dialog[data-tone="abyss-roast"] {
+    --egg-surface-top: rgb(252 248 254 / 92%);
+    --egg-surface-bot: rgb(247 237 248 / 88%);
+    --egg-surface-fallback: #fbf6fc;
+    --egg-border: rgb(158 34 114 / 26%);
+    --egg-rule: rgb(146 40 112 / 16%);
+    --egg-top-beam: linear-gradient(90deg, transparent 4%, #b81d66 28%, #7c3aed 72%, transparent 96%);
+    --egg-aura-a: rgb(218 46 122 / 26%);
+    --egg-aura-b: rgb(132 68 238 / 22%);
+    --egg-ink: #1b101c;
+    --egg-ink-soft: #462c49;
+    --egg-muted: #654468;
+    --egg-accent: #9e1958;
+    --egg-accent-soft: rgb(176 28 104 / 10%);
+    --egg-accent-border: rgb(176 28 104 / 32%);
+    --egg-quote-bg: rgb(247 232 246 / 68%);
+    --egg-quote-border: rgb(168 48 128 / 32%);
+    --egg-finale-bg: linear-gradient(135deg, rgb(184 29 102 / 12%), rgb(124 58 237 / 11%));
+    --egg-pill-bg: rgb(255 255 255 / 80%);
+    --egg-pill-border: rgb(156 44 118 / 26%);
+    --egg-code-bg: rgb(148 34 118 / 8%);
+    --egg-code-border: rgb(148 34 118 / 22%);
+    --egg-shadow: rgb(52 10 48 / 24%);
+    --mosaic-cell-a: rgb(32 14 38 / 80%);
+    --mosaic-cell-b: rgb(166 28 102 / 64%);
+    --mosaic-cell-c: rgb(236 220 242 / 84%);
+    --mosaic-cell-d: rgb(96 52 164 / 62%);
+  }
+
+  /* Deep Stratosphere Overclock (Electric Cyan-Indigo Liquid Glass) — Light Mode */
+  .letter-egg-dialog[data-tone="abyss-charge"] {
+    --egg-surface-top: rgb(247 252 255 / 92%);
+    --egg-surface-bot: rgb(238 246 254 / 88%);
+    --egg-surface-fallback: #f5faff;
+    --egg-border: rgb(16 118 188 / 26%);
+    --egg-rule: rgb(22 104 170 / 16%);
+    --egg-top-beam: linear-gradient(90deg, transparent 4%, #0284c7 26%, #6366f1 62%, #eab308 86%, transparent 96%);
+    --egg-aura-a: rgb(38 186 244 / 28%);
+    --egg-aura-b: rgb(108 98 246 / 22%);
+    --egg-ink: #0f1a28;
+    --egg-ink-soft: #2d4259;
+    --egg-muted: #48607a;
+    --egg-accent: #0b66a8;
+    --egg-accent-soft: rgb(14 128 206 / 10%);
+    --egg-accent-border: rgb(14 128 206 / 32%);
+    --egg-quote-bg: rgb(230 244 255 / 68%);
+    --egg-quote-border: rgb(24 134 212 / 32%);
+    --egg-finale-bg: linear-gradient(135deg, rgb(14 148 228 / 12%), rgb(99 102 241 / 11%));
+    --egg-pill-bg: rgb(255 255 255 / 82%);
+    --egg-pill-border: rgb(22 118 188 / 26%);
+    --egg-code-bg: rgb(14 128 206 / 8%);
+    --egg-code-border: rgb(22 118 188 / 22%);
+    --egg-shadow: rgb(12 38 72 / 24%);
+    --mosaic-cell-a: rgb(14 30 52 / 80%);
+    --mosaic-cell-b: rgb(14 124 196 / 64%);
+    --mosaic-cell-c: rgb(222 238 252 / 86%);
+    --mosaic-cell-d: rgb(74 86 192 / 60%);
+  }
+
+  /* Surface Roast Dark Mode (Smoked Obsidian-Ruby Liquid Glass) */
+  :root[data-theme="dark"] .letter-egg-dialog {
+    --egg-surface-top: rgb(48 34 40 / 88%);
+    --egg-surface-bot: rgb(35 26 31 / 86%);
+    --egg-surface-fallback: #2b2025;
+    --egg-border: rgb(255 128 148 / 24%);
+    --egg-rule: rgb(255 188 198 / 15%);
+    --egg-specular-top: rgb(255 224 230 / 26%);
+    --egg-aura-a: rgb(246 78 108 / 28%);
+    --egg-aura-b: rgb(248 154 62 / 22%);
+    --egg-ink: #f7eef0;
+    --egg-ink-soft: #d9c4ca;
+    --egg-muted: #c2a5ae;
+    --egg-accent: #ff7a92;
+    --egg-accent-soft: rgb(255 110 136 / 14%);
+    --egg-accent-border: rgb(255 122 146 / 34%);
+    --egg-quote-bg: rgb(255 104 128 / 11%);
+    --egg-quote-border: rgb(255 130 150 / 28%);
+    --egg-finale-bg: linear-gradient(135deg, rgb(255 96 122 / 14%), rgb(248 156 64 / 12%));
+    --egg-pill-bg: rgb(64 46 54 / 72%);
+    --egg-pill-border: rgb(255 186 198 / 20%);
+    --egg-code-bg: rgb(255 132 154 / 13%);
+    --egg-code-border: rgb(255 164 182 / 24%);
+    --egg-shadow: rgb(0 0 0 / 64%);
+    --mosaic-cell-a: rgb(244 214 226 / 74%);
+    --mosaic-cell-b: rgb(246 98 146 / 62%);
+    --mosaic-cell-c: rgb(34 20 32 / 84%);
+    --mosaic-cell-d: rgb(164 108 142 / 58%);
+  }
+
+  /* Surface Solar Gold Overcharge — Dark Mode */
+  :root[data-theme="dark"] .letter-egg-dialog[data-tone="charge"] {
+    --egg-surface-top: rgb(47 42 34 / 89%);
+    --egg-surface-bot: rgb(34 32 28 / 87%);
+    --egg-surface-fallback: #2a2620;
+    --egg-border: rgb(248 198 88 / 26%);
+    --egg-rule: rgb(255 230 176 / 16%);
+    --egg-specular-top: rgb(255 242 212 / 26%);
+    --egg-aura-a: rgb(246 184 52 / 26%);
+    --egg-aura-b: rgb(74 196 244 / 22%);
+    --egg-ink: #faf4e8;
+    --egg-ink-soft: #dcd0bc;
+    --egg-muted: #c5b69a;
+    --egg-accent: #f8c654;
+    --egg-accent-soft: rgb(248 198 84 / 13%);
+    --egg-accent-border: rgb(248 198 84 / 34%);
+    --egg-quote-bg: rgb(248 198 84 / 10%);
+    --egg-quote-border: rgb(248 198 84 / 28%);
+    --egg-finale-bg: linear-gradient(135deg, rgb(248 198 84 / 14%), rgb(74 196 244 / 12%));
+    --egg-pill-bg: rgb(62 56 45 / 72%);
+    --egg-pill-border: rgb(255 228 172 / 20%);
+    --egg-code-bg: rgb(248 198 84 / 12%);
+    --egg-code-border: rgb(248 198 84 / 24%);
+    --egg-shadow: rgb(0 0 0 / 64%);
+  }
+
+  /* Deep Abyssal Roast — Dark Mode (Smoked Obsidian-Magenta Liquid Glass) */
+  :root[data-theme="dark"] .letter-egg-dialog[data-tone="abyss-roast"] {
+    --egg-surface-top: rgb(37 22 39 / 90%);
+    --egg-surface-bot: rgb(24 16 29 / 88%);
+    --egg-surface-fallback: #201524;
+    --egg-border: rgb(244 114 182 / 26%);
+    --egg-rule: rgb(236 164 218 / 15%);
+    --egg-specular-top: rgb(255 212 240 / 24%);
+    --egg-top-beam: linear-gradient(90deg, transparent 4%, #f43f8e 28%, #a78bfa 72%, transparent 96%);
+    --egg-aura-a: rgb(244 63 142 / 26%);
+    --egg-aura-b: rgb(167 139 250 / 22%);
+    --egg-ink: #f8eff9;
+    --egg-ink-soft: #dbc5df;
+    --egg-muted: #bfa2c7;
+    --egg-accent: #ff6eb4;
+    --egg-accent-soft: rgb(255 110 180 / 14%);
+    --egg-accent-border: rgb(255 110 180 / 34%);
+    --egg-quote-bg: rgb(244 82 162 / 11%);
+    --egg-quote-border: rgb(244 114 182 / 28%);
+    --egg-finale-bg: linear-gradient(135deg, rgb(244 63 142 / 15%), rgb(167 139 250 / 13%));
+    --egg-pill-bg: rgb(54 34 58 / 74%);
+    --egg-pill-border: rgb(244 164 214 / 22%);
+    --egg-code-bg: rgb(244 114 182 / 13%);
+    --egg-code-border: rgb(244 146 206 / 26%);
+    --egg-shadow: rgb(0 0 0 / 70%);
+    --mosaic-cell-a: rgb(250 220 242 / 76%);
+    --mosaic-cell-b: rgb(244 78 158 / 66%);
+    --mosaic-cell-c: rgb(28 16 34 / 86%);
+    --mosaic-cell-d: rgb(164 116 244 / 62%);
+  }
+
+  /* Deep Stratosphere Overclock — Dark Mode (Obsidian-Plasma Cyan-Indigo Liquid Glass) */
+  :root[data-theme="dark"] .letter-egg-dialog[data-tone="abyss-charge"] {
+    --egg-surface-top: rgb(20 32 46 / 90%);
+    --egg-surface-bot: rgb(14 23 35 / 88%);
+    --egg-surface-fallback: #132030;
+    --egg-border: rgb(96 206 255 / 26%);
+    --egg-rule: rgb(156 218 255 / 15%);
+    --egg-specular-top: rgb(212 242 255 / 24%);
+    --egg-top-beam: linear-gradient(90deg, transparent 4%, #38bdf8 26%, #818cf8 62%, #facc15 86%, transparent 96%);
+    --egg-aura-a: rgb(56 189 248 / 26%);
+    --egg-aura-b: rgb(129 140 248 / 22%);
+    --egg-ink: #eef7ff;
+    --egg-ink-soft: #c4d9ec;
+    --egg-muted: #9bb8d4;
+    --egg-accent: #56d2ff;
+    --egg-accent-soft: rgb(86 210 255 / 14%);
+    --egg-accent-border: rgb(86 210 255 / 34%);
+    --egg-quote-bg: rgb(56 189 248 / 10%);
+    --egg-quote-border: rgb(96 206 255 / 28%);
+    --egg-finale-bg: linear-gradient(135deg, rgb(56 189 248 / 15%), rgb(129 140 248 / 14%));
+    --egg-pill-bg: rgb(28 46 66 / 74%);
+    --egg-pill-border: rgb(134 214 255 / 22%);
+    --egg-code-bg: rgb(86 210 255 / 13%);
+    --egg-code-border: rgb(126 218 255 / 26%);
+    --egg-shadow: rgb(0 0 0 / 70%);
+    --mosaic-cell-a: rgb(218 242 255 / 76%);
+    --mosaic-cell-b: rgb(56 189 248 / 66%);
+    --mosaic-cell-c: rgb(14 26 42 / 86%);
+    --mosaic-cell-d: rgb(129 140 248 / 62%);
+  }
+
+  /* Mandatory scroll-chaining containment per Modern Web Guidance */
+  .letter-egg-dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  .letter-egg-dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgb(14 18 28 / 0%);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+    transition-property: background-color, backdrop-filter, -webkit-backdrop-filter, display, overlay;
+    transition-duration: 0.28s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  .letter-egg-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .letter-egg-dialog {
+      transform: translateY(14px) scale(0.965);
+    }
+  }
+
+  .letter-egg-dialog[open]:where(:not([data-closing])) {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .letter-egg-dialog[open]:where(:not([data-closing])) {
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .letter-egg-dialog[open]:where(:not([data-closing]))::backdrop {
+    background-color: rgb(16 18 28 / 44%);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  :root[data-theme="dark"] .letter-egg-dialog[open]:where(:not([data-closing]))::backdrop {
+    background-color: rgb(4 6 12 / 64%);
+  }
+
+  @starting-style {
+    .letter-egg-dialog[open]:where(:not([data-closing])) {
+      opacity: 0;
+    }
+
+    .letter-egg-dialog[open]:where(:not([data-closing]))::backdrop,
+    :root[data-theme="dark"] .letter-egg-dialog[open]:where(:not([data-closing]))::backdrop {
+      background-color: rgb(16 18 28 / 0%);
+      -webkit-backdrop-filter: blur(0px);
+      backdrop-filter: blur(0px);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @starting-style {
+      .letter-egg-dialog[open]:where(:not([data-closing])) {
+        transform: translateY(14px) scale(0.965);
+      }
+    }
+  }
+
+  .letter-egg-dialog::before {
+    position: absolute;
+    z-index: 4;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: var(--egg-top-beam);
+    pointer-events: none;
+    content: "";
+  }
+
+  .letter-egg-dialog__aura {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .letter-egg-dialog__orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(56px);
+    transition: background 0.4s ease;
+  }
+
+  .letter-egg-dialog__orb--a {
+    top: -18%;
+    left: -10%;
+    width: 58%;
+    height: 46%;
+    background: radial-gradient(circle, var(--egg-aura-a) 0%, transparent 72%);
+  }
+
+  .letter-egg-dialog__orb--b {
+    top: -12%;
+    right: -12%;
+    width: 54%;
+    height: 44%;
+    background: radial-gradient(circle, var(--egg-aura-b) 0%, transparent 72%);
+  }
+
+  .letter-egg-dialog__chrome {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+
+  /* Top Sticky Glass Bar */
+  .letter-egg-dialog__topbar {
+    flex: none;
+    padding: 0.9rem clamp(1.15rem, 4vw, 2.25rem);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--egg-rule);
+    background: color-mix(in oklab, var(--egg-surface-top) 76%, transparent);
+  }
+
+  .letter-egg-dialog__status {
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.48rem;
+  }
+
+  .letter-egg-dialog__pulse {
+    width: 0.44rem;
+    height: 0.44rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--egg-accent);
+    box-shadow: 0 0 10px color-mix(in oklab, var(--egg-accent) 72%, transparent);
+  }
+
+  .letter-egg-dialog__code {
+    overflow: hidden;
+    color: var(--egg-muted);
+    font-family: var(--font-code);
+    font-size: clamp(0.58rem, 0.55rem + 0.14vw, 0.67rem);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .letter-egg-dialog__topbar-actions {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .letter-egg-dialog__layer-pill {
+    padding: 0.22rem 0.6rem;
+    border: 1px solid var(--egg-accent-border);
+    border-radius: 999px;
+    color: var(--egg-accent);
+    background: var(--egg-accent-soft);
+    font-family: var(--font-code);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .letter-egg-dialog__close {
+    min-height: 2.05rem;
+    padding: 0.28rem 0.78rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.34rem;
+    border: 1px solid var(--egg-pill-border);
+    border-radius: 999px;
+    color: var(--egg-ink-soft);
+    background: var(--egg-pill-bg);
+    box-shadow: inset 0 1px 0 var(--egg-specular-top);
+    font-family: var(--font-code);
+    font-size: 0.65rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition:
+      color 0.16s ease,
+      border-color 0.16s ease,
+      background-color 0.16s ease,
+      transform 0.16s ease;
+  }
+
+  .letter-egg-dialog__close:hover {
+    color: var(--egg-accent);
+    border-color: var(--egg-accent-border);
+    transform: translateY(-1px);
+  }
+
+  .letter-egg-dialog__close:active {
+    transform: scale(0.96);
+  }
+
+  .letter-egg-dialog__close:focus-visible {
+    outline: 2px solid var(--egg-accent);
+    outline-offset: 2px;
+  }
+
+  /* Scrollable Secret Reading Body */
+  .letter-egg-dialog__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: clamp(1.35rem, 4vw, 2.5rem) clamp(1.25rem, 5vw, 3.25rem) clamp(1.6rem, 4vw, 2.4rem);
+    scrollbar-width: thin;
+    scrollbar-color: var(--egg-accent-border) transparent;
+  }
+
+  .letter-egg-panel[hidden] {
+    display: none;
+  }
+
+  .letter-egg-panel__hero {
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.6rem;
+    border-bottom: 1px solid var(--egg-rule);
+  }
+
+  .letter-egg-panel__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--egg-accent-border);
+    border-radius: 999px;
+    color: var(--egg-accent);
+    background: var(--egg-accent-soft);
+    font-family: var(--font-code);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+
+  .letter-egg-panel__title {
+    margin: 0.72rem 0 0;
+    color: var(--egg-ink);
+    font-family: var(--font-serif);
+    font-size: clamp(1.42rem, 3.2vw, 1.95rem);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    outline: none;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__prompt {
+    margin: 0.68rem 0 0;
+    padding: 0.42rem 0.72rem;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.42rem;
+    border: 1px solid var(--egg-rule);
+    border-radius: 10px;
+    color: var(--egg-muted);
+    background: color-mix(in oklab, var(--egg-pill-bg) 70%, transparent);
+    font-family: var(--font-code);
+    font-size: clamp(0.64rem, 0.6rem + 0.14vw, 0.72rem);
+    line-height: 1.45;
+  }
+
+  .letter-egg-panel__chevron {
+    color: var(--egg-accent);
+    font-weight: 700;
+  }
+
+  /* Secret Letter Editorial Typography */
+  .letter-egg-dialog .letter-egg-panel__body {
+    color: var(--egg-ink);
+    font-family: var(--font-serif);
+    font-size: clamp(0.94rem, 0.91rem + 0.14vw, 1rem);
+    line-height: 1.98;
+    letter-spacing: 0.02em;
+    line-break: strict;
+    overflow-wrap: break-word;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body strong {
+    color: var(--egg-ink);
+    font-weight: 700;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body code.letter-egg-code {
+    padding: 0.08em 0.36em;
+    margin-inline: 0.08em;
+    border: 1px solid var(--egg-code-border);
+    border-radius: 6px;
+    color: var(--egg-accent);
+    background: var(--egg-code-bg);
+    font-family: var(--font-code);
+    font-size: 0.84em;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-indent: 0;
+    vertical-align: 0.02em;
+    overflow-wrap: anywhere;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body h2.letter-egg-h2 {
+    position: relative;
+    margin: 2.15em 0 0.95em;
+    padding: 1.35em 0 0;
+    border-top: 1px dashed var(--egg-rule);
+    color: var(--egg-ink);
+    font-family: var(--font-serif);
+    font-size: clamp(1.04rem, 1.8vw, 1.18rem);
+    font-weight: 700;
+    line-height: 1.52;
+    letter-spacing: 0.015em;
+    text-align: left;
+    text-indent: 0;
+    text-wrap: wrap;
+    overflow-wrap: break-word;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body h2.letter-egg-h2::before,
+  .letter-egg-dialog .letter-egg-panel__body h2.letter-egg-h2::after {
+    content: none;
+    display: none;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body ul.letter-egg-list {
+    margin: 1.15em 0 1.35em;
+    padding-left: 1.35em;
+    list-style: none;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body ul.letter-egg-list li {
+    position: relative;
+    margin: 0.52em 0;
+    padding-left: 0.35em;
+    text-align: left;
+    text-indent: 0;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body ul.letter-egg-list li::before {
+    position: absolute;
+    top: 0.82em;
+    left: -0.95em;
+    width: 0.36rem;
+    height: 0.36rem;
+    border-radius: 50%;
+    background: var(--egg-accent);
+    box-shadow: 0 0 8px color-mix(in oklab, var(--egg-accent) 45%, transparent);
+    content: "";
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body p.letter-egg-p {
+    margin: 1.24em 0;
+    text-align: justify;
+    text-wrap: pretty;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body p.letter-egg-p--body {
+    text-indent: 2em;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body p.letter-egg-p--lead {
+    margin-top: 0;
+    margin-bottom: 1.42em;
+    color: var(--egg-ink);
+    font-weight: 600;
+    text-align: left;
+    text-indent: 0;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body p.letter-egg-p--callout {
+    margin: 1.55em 0;
+    padding-left: 0.95rem;
+    border-left: 2.5px solid var(--egg-accent);
+    color: var(--egg-ink);
+    font-size: 1.06em;
+    font-weight: 700;
+    text-align: left;
+    text-indent: 0;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body blockquote.letter-egg-quote {
+    margin: 1.65em 0;
+    padding: 1.15rem clamp(1rem, 3vw, 1.65rem);
+    border: 1px solid var(--egg-quote-border);
+    border-radius: 16px;
+    background: var(--egg-quote-bg);
+    box-shadow: inset 0 1px 0 var(--egg-specular-top);
+    text-align: center;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body blockquote.letter-egg-quote p {
+    margin: 0;
+    color: var(--egg-ink);
+    font-size: clamp(0.96rem, 1.5vw, 1.06rem);
+    font-weight: 700;
+    line-height: 1.72;
+    letter-spacing: 0.02em;
+    text-align: center;
+    text-indent: 0;
+    text-wrap: pretty;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body blockquote.letter-egg-quote p + p {
+    margin-top: 0.72em;
+  }
+
+  .letter-egg-dialog .letter-egg-panel__body p.letter-egg-finale {
+    margin: 1.9em 0 0.4em;
+    padding: 1.05rem 1.25rem;
+    border: 1px solid var(--egg-accent-border);
+    border-radius: 16px;
+    background: var(--egg-finale-bg);
+    box-shadow: inset 0 1px 0 var(--egg-specular-top);
+    color: var(--egg-accent);
+    font-size: clamp(1.04rem, 1.8vw, 1.18rem);
+    font-weight: 700;
+    line-height: 1.68;
+    letter-spacing: 0.03em;
+    text-align: center;
+    text-indent: 0;
+  }
+
+  /* =========================================================================
+     Privacy Redaction Pixel Mosaic Effect (underlying DOM text is literally "mosaic")
+     ========================================================================= */
+  .letter-egg-mosaic-word {
+    display: inline-flex;
+    align-items: baseline;
+    white-space: nowrap;
+    vertical-align: baseline;
+    text-indent: 0;
+  }
+
+  .letter-egg-mosaic {
+    position: relative;
+    display: inline-block;
+    padding: 0.02em 0.16em;
+    margin-right: 0.04em;
+    border: 1px solid color-mix(in oklab, var(--egg-accent) 36%, var(--egg-border));
+    border-radius: 4px;
+    line-height: 1.16;
+    vertical-align: baseline;
+    text-indent: 0;
+    overflow: hidden;
+    isolation: isolate;
+    background-color: color-mix(in oklab, var(--egg-ink) 12%, transparent);
+    box-shadow:
+      0 1px 3px -1px color-mix(in oklab, var(--egg-shadow) 65%, transparent),
+      inset 0 0 0 0.5px rgb(255 255 255 / 26%);
+    cursor: not-allowed;
+  }
+
+  .letter-egg-mosaic__text {
+    position: relative;
+    z-index: 1;
+    display: inline-block;
+    text-indent: 0;
+    font-family: var(--font-code);
+    font-size: 0.86em;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: color-mix(in oklab, var(--egg-ink) 26%, transparent);
+    filter: blur(1.7px) contrast(1.45);
+  }
+
+  /* Primary hard-stop pixel grid (Modern Web Guidance CSS pattern, non-harmonic periods for authentic mosaic blocks) */
+  .letter-egg-mosaic::before {
+    position: absolute;
+    z-index: 2;
+    inset: -1px;
+    pointer-events: none;
+    content: "";
+    background-image:
+      repeating-conic-gradient(
+        var(--mosaic-cell-a) 0 25%,
+        var(--mosaic-cell-c) 0 50%
+      ),
+      repeating-linear-gradient(
+        90deg,
+        var(--mosaic-cell-b) 0 0.3em,
+        transparent 0 0.62em,
+        var(--mosaic-cell-d) 0 0.96em,
+        transparent 0 1.44em
+      );
+    background-size: 0.36em 0.36em, 1.44em 0.36em;
+    background-position: 0 0, 0.14em 0;
+    opacity: 0.86;
+  }
+
+  /* Secondary offset multi-tone pixel blocks for genuine irregular mosaic censorship */
+  .letter-egg-mosaic::after {
+    position: absolute;
+    z-index: 3;
+    inset: -1px;
+    pointer-events: none;
+    content: "";
+    background-image:
+      repeating-conic-gradient(
+        transparent 0 25%,
+        var(--mosaic-cell-d) 0 50%
+      ),
+      repeating-linear-gradient(
+        0deg,
+        transparent 0 0.22em,
+        var(--mosaic-cell-b) 0 0.44em,
+        var(--mosaic-cell-a) 0 0.62em,
+        transparent 0 0.86em
+      );
+    background-size: 0.56em 0.32em, 0.32em 0.86em;
+    background-position: 0.16em 0.08em, 0.06em 0.12em;
+    opacity: 0.64;
+  }
+
+  .letter-egg-mosaic-suffix {
+    display: inline;
+    text-indent: 0;
+    font-weight: inherit;
+  }
+
+  .letter-egg-code .letter-egg-mosaic {
+    padding: 0 0.14em;
+    border-radius: 3px;
+    vertical-align: -0.04em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .letter-egg-mosaic:hover::before {
+      animation: letter-mosaic-shimmer 0.45s steps(3, end) infinite;
+    }
+  }
+
+  @keyframes letter-mosaic-shimmer {
+    0% { background-position: 0 0, 0.12em 0; }
+    33% { background-position: 0.21em 0.1em, 0.34em 0; }
+    66% { background-position: 0.1em 0.21em, 0 0.12em; }
+    100% { background-position: 0 0, 0.12em 0; }
+  }
+
+  .letter-egg-panel__signoff {
+    margin-top: 1.85rem;
+    padding-top: 1.15rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem 1rem;
+    border-top: 1px dashed var(--egg-rule);
+  }
+
+  .letter-egg-panel__signoff-meta {
+    color: var(--egg-muted);
+    font-family: var(--font-code);
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+  }
+
+  .letter-egg-panel__signature {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--egg-ink);
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  .letter-egg-panel__seal {
+    width: 1.85em;
+    height: 1.85em;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid var(--egg-accent-border);
+    border-radius: 50%;
+    color: var(--egg-accent);
+    background: var(--egg-accent-soft);
+    box-shadow: inset 0 1px 0 var(--egg-specular-top);
+    font-size: 0.72em;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* Return Footer Action (single close action — no cross-egg jumps) */
+  .letter-egg-panel__actions {
+    margin-top: 1.45rem;
+    padding-top: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.7rem;
+    border-top: 1px solid var(--egg-rule);
+  }
+
+  .letter-egg-action {
+    min-height: 2.45rem;
+    padding: 0.5rem 1.12rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.42rem;
+    border-radius: 999px;
+    font-family: var(--font-code);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition:
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.2s ease,
+      border-color 0.18s ease,
+      color 0.18s ease;
+  }
+
+  .letter-egg-action:active {
+    transform: scale(0.97);
+  }
+
+  .letter-egg-action:focus-visible {
+    outline: 2px solid var(--egg-accent);
+    outline-offset: 2px;
+  }
+
+  .letter-egg-action--return {
+    border: 1px solid var(--egg-pill-border);
+    color: var(--egg-ink-soft);
+    background: var(--egg-pill-bg);
+    box-shadow: inset 0 1px 0 var(--egg-specular-top);
+  }
+
+  .letter-egg-action--return:hover {
+    color: var(--egg-accent);
+    border-color: var(--egg-accent-border);
+    transform: translateY(-1px);
+  }
+
+  /* Fallback when backdrop-filter is unavailable */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .letter-egg-dialog {
+      background: var(--egg-surface-fallback);
+    }
+    .letter-whisper {
+      background: #ffffff;
+    }
+    :root[data-theme="dark"] .letter-whisper {
+      background: #272a32;
+    }
+  }
+
+  /* Mobile refinement */
+  @media (max-width: 42rem) {
+    .letter-egg-dialog {
+      width: calc(100vw - 1rem);
+      max-height: 90vh;
+      max-height: 90svh;
+      border-radius: 20px;
+    }
+
+    .letter-egg-dialog__topbar {
+      padding: 0.78rem 1rem;
+    }
+
+    .letter-egg-dialog__layer-pill {
+      display: none;
+    }
+
+    .letter-egg-dialog__scroll {
+      padding: 1.15rem 1.05rem 1.45rem;
+    }
+
+    .letter-egg-dialog .letter-egg-panel__body {
+      font-size: 0.95rem;
+      line-height: 1.88;
+      letter-spacing: 0.012em;
+      line-break: normal;
+    }
+
+    .letter-egg-dialog .letter-egg-panel__body p.letter-egg-p {
+      margin: 1.08em 0;
+    }
+
+    .letter-egg-dialog .letter-egg-panel__body p.letter-egg-p--body {
+      text-align: justify;
+    }
+
+    .letter-egg-panel__actions {
+      justify-content: stretch;
+    }
+
+    .letter-egg-action--return {
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .letter-egg-dialog .letter-egg-panel__body code.letter-egg-code {
+      padding: 0.04em 0.28em;
+      font-size: 0.82em;
+    }
+
+    .letter-egg-dialog .letter-egg-panel__body p.letter-egg-p--body:has(.letter-egg-code ~ .letter-egg-code) {
+      text-align: left;
+    }
+  }
+
+  @media (max-width: 24rem) {
+    .letter-egg-dialog .letter-egg-panel__body p.letter-egg-p--body:has(.letter-egg-code) {
+      text-align: left;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .letter-egg-dialog,
+    .letter-egg-dialog::backdrop,
+    .letter-whisper {
+      transition-duration: 0.08s;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .letter-egg-dialog__aura,
+    .letter-egg-dialog::before {
+      display: none !important;
+    }
+
+    .letter-egg-dialog {
+      background: Canvas !important;
+      color: CanvasText !important;
+      border: 2px solid CanvasText !important;
+    }
+
+    .letter-egg-dialog__close,
+    .letter-egg-action,
+    .letter-egg-quote,
+    .letter-egg-finale,
+    .letter-egg-panel__badge,
+    .letter-egg-code,
+    .letter-sign-seal,
+    .letter-whisper {
+      border: 1px solid CanvasText !important;
+      background: Canvas !important;
+      color: CanvasText !important;
+    }
+
+    .letter-egg-mosaic {
+      border: 1.5px dashed CanvasText !important;
+      background: CanvasText !important;
+    }
+
+    .letter-egg-mosaic::before,
+    .letter-egg-mosaic::after {
+      display: none !important;
+    }
+
+    .letter-egg-mosaic__text {
+      color: CanvasText !important;
+      filter: none !important;
+    }
+
+    .letter-egg-dialog__pulse,
+    .letter-whisper__dot {
+      border: 3px solid CanvasText !important;
+      background: transparent !important;
+    }
+
+    .letter-egg-dot-btn__bead {
+      border: 1.5px solid CanvasText !important;
+    }
+
+    .letter-egg-dot-btn[data-unlocked="true"] .letter-egg-dot-btn__bead {
+      background: Highlight !important;
+      border-color: Highlight !important;
+    }
+  }
+
+  @media print {
+    .letter-eggs-host,
+    .letter-egg-dots,
+    .letter-sheet__charge-bar,
+    .letter-sheet__charge-ring,
+    .letter-sign-seal__ring,
+    .env-seal__overclock-ring {
+      display: none !important;
+    }
+  }
+</style>
